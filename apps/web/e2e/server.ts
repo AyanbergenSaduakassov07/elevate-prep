@@ -1,0 +1,26 @@
+/** Serves the built app against a fresh database holding only the fictional fixture mock. */
+import { fileURLToPath } from "node:url";
+import { parseContent } from "@elevate/content";
+import { importMock } from "@elevate/database";
+import { preview } from "vite";
+import { createTestDatabase, fixtureMock } from "../test/support.ts";
+
+const database = await createTestDatabase();
+const parsed = parseContent(fixtureMock(), fileURLToPath(new URL(".", import.meta.url)));
+if (!parsed.ok) throw new Error("The fixture mock is invalid");
+await importMock(database.db, parsed.content);
+process.env.DATABASE_URL = database.url;
+
+const server = await preview({ root: fileURLToPath(new URL("..", import.meta.url)), preview: { port: Number(process.env.PORT), strictPort: true } });
+server.printUrls();
+
+const stop = async () => {
+  server.httpServer.close();
+  await database.drop();
+  process.exit(0);
+};
+// Vite's own signal handler exits the process before the clean-up below could finish.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.removeAllListeners(signal);
+  process.once(signal, () => void stop());
+}

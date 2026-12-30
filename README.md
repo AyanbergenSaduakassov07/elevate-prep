@@ -15,33 +15,39 @@ This repository is a pnpm monorepo:
 - pnpm 12 (`packageManager` is pinned in `package.json`)
 - Docker for the local PostgreSQL service
 
-## Setup
+## Run locally
 
 ```sh
-cp .env.example .env
+cp .env.example .env          # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
 pnpm install
 pnpm db:up
+pnpm --filter @elevate/database build
+pnpm db:migrate
+pnpm db:seed                                        # fictional practice exam, free
+pnpm import:mock /absolute/path/to/mock.json        # elevate-content/1 file (or set MOCK_PATH), imported as free
+pnpm dev                                            # http://localhost:3000
 ```
+
+No email is sent: verification and reset links are printed in the server log. After registering, give a staff
+role with `docker compose -f infrastructure/docker-compose.yml exec postgres psql -U elevate -d elevate_prep -c
+"update \"user\" set role = 'admin' where email = 'you@example.com'"` (`content_admin` for content screens only).
+
+Private material belongs outside the repository; `content/private/` is ignored.
 
 ## Database
 
-`packages/database` validates `DATABASE_URL`, `DATABASE_POOL_MAX` and `DATABASE_SSL` with Zod before creating a `pg` pool. Invalid or missing values throw `DatabaseConfigError` without echoing credentials.
-
-```sh
-pnpm --filter @elevate/database db:generate
-pnpm --filter @elevate/database db:migrate
-pnpm --filter @elevate/database db:studio
-```
-
-The schema currently exports an empty Drizzle schema placeholder. Add tables under `packages/database/src/schema/` and export them from `src/schema/index.ts`.
+`packages/database` validates `DATABASE_URL`, `DATABASE_POOL_MAX` and `DATABASE_SSL` with Zod before creating a `pg`
+pool. The schema, migrations and repositories are described in `docs/notes/be-database.md`.
 
 ## Checks
 
 ```sh
-pnpm install
 pnpm typecheck
+pnpm test            # needs `pnpm db:up`; creates and removes its own databases
 pnpm build
-pnpm test
+pnpm e2e             # first time: pnpm --filter @elevate/web exec playwright install chromium
+pnpm start           # serves the production build on port 4173 (set BETTER_AUTH_URL to match)
 ```
 
-`pnpm dev` starts the web app on port 3000. The index route is a scaffold placeholder; feature screens are intentionally absent.
+Not built yet: paid checkout, real email, a sweeper for abandoned attempts (they are scored the next time their
+owner opens the app), saved practice results, gamification and admin editing (those screens show sample data).
