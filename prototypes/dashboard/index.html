@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>elevate: independent preparation for the Cardiff University Kazakhstan entrance test (prototype)</title>
+  <meta name="description" content="Independent preparation platform for the Cardiff University Kazakhstan entrance test. Not affiliated with Cardiff University.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shared motif symbols -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="wing" viewBox="0 0 64 52">
+      <path d="M32 51 21 33l11 8 11-8z"/>
+      <path d="M2 1l23 30-3 2L5 10z"/><path d="M8 15l18 19-2 2L9 22z"/><path d="M12 27l13 9-1 2-11-6z"/>
+      <path d="M62 1 39 31l3 2 17-23z"/><path d="M56 15 38 34l2 2 15-14z"/><path d="M52 27l-13 9 1 2 11-6z"/>
+    </symbol>
+    <symbol id="star4" viewBox="0 0 24 24"><path d="M12 0c.9 7.2 3.8 10.6 12 12-8.2 1.4-11.1 4.8-12 12-.9-7.2-3.8-10.6-12-12C8.2 10.6 11.1 7.2 12 0z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="l-header">
+    <div class="l-wrap">
+      <a class="wordmark" href="#top" aria-label="elevate home">ele<svg aria-hidden="true"><use href="#wing"/></svg>ate</a>
+      <nav class="l-nav" aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#subjects">What you practise</a>
+        <a href="#parents">For parents</a>
+        <a href="#faq">Questions</a>
+      </nav>
+      <div class="l-actions">
+        <a class="btn btn--ghost" href="dashboard.html">Sign in</a>
+        <a class="btn btn--solid" href="dashboard.html">Start <span class="arrow" aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <svg class="hero-swoosh" viewBox="0 0 400 800" fill="none" aria-hidden="true">
+        <path class="draw" style="--len:1100" d="M60 -20 C 120 260, 260 520, 460 640" stroke="currentColor" stroke-width="70" stroke-linecap="butt"/>
+      </svg>
+      <div class="hero-stars" aria-hidden="true">
+        <svg class="star twinkle" width="44" height="44"><use href="#star4"/></svg>
+        <svg class="star twinkle d2" width="20" height="20" style="color:var(--cornflower-deep)"><use href="#star4"/></svg>
+      </div>
+      <div class="l-wrap">
+        <div>
+          <svg class="hero-wave" viewBox="0 0 200 40" fill="none" aria-hidden="true">
+            <path class="draw" style="--len:260" d="M4 30 C 24 2, 44 2, 64 20 S 104 38, 124 20 S 164 2, 196 22" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+          </svg>
+          <p class="eyebrow rise" style="--i:0">Cardiff University Kazakhstan · entrance test preparation</p>
+          <h1 class="display rise" id="hero-title" style="--i:1">Walk into the test already knowing the <span class="mark">room</span></h1>
+          <p class="hero-lede rise" style="--i:2">Full mock exams in a realistic test interface, topic practice in Mathematics and Critical Thinking, and a clear view of what to study next.</p>
+          <div class="hero-cta rise" style="--i:3">
+            <a class="btn btn--solid" href="dashboard.html">Try a diagnostic mock <span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="btn btn--ghost" href="#how">See how it works</a>
+          </div>
+          <p class="independent rise" style="--i:4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16.5v.5"/></svg>
+            <span><strong>Independent preparation.</strong> elevate is not affiliated with, endorsed by or connected to Cardiff University. Mock questions are original practice material, not official test content.</span>
+          </p>
+        </div>
+
+        <figure class="peek rise" style="--i:3" aria-label="Preview of the student dashboard with sample data">
+          <div class="peek-top">
+            <span class="eyebrow">Your week</span>
+            <span class="sample-tag">Sample data</span>
+          </div>
+          <div class="peek-big">68%</div>
+          <small>Latest mock, correct answers (sample)</small>
+          <div class="peek-row">
+            <span>Mathematics</span><strong>72%</strong>
+            <div class="bar" style="grid-column:1/-1"><span style="width:72%"></span></div>
+            <span>Critical Thinking</span><strong>64%</strong>
+            <div class="bar" style="grid-column:1/-1"><span style="width:64%;background:var(--cornflower-deep)"></span></div>
+          </div>
+          <p class="basis">Next up: Ratios and proportion, 12 questions</p>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="l-wrap">
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">01</span>
+          <h2 class="display" id="how-title">Three habits, repeated until test day</h2>
+        </div>
+        <div class="cols">
+          <article class="col">
+            <span class="step">Step one</span>
+            <h3>Sit a timed mock</h3>
+            <p>A full-length practice exam with a timer, question navigator and flagging, so the format holds no surprises.</p>
+          </article>
+          <article class="col">
+            <span class="step">Step two</span>
+            <h3>Review every mistake</h3>
+            <p>Each question comes with a worked explanation. Wrong answers are saved to a personal review list.</p>
+          </article>
+          <article class="col">
+            <span class="step">Step three</span>
+            <h3>Practise the weak spots</h3>
+            <p>Topic mastery shows where marks are being lost, and short practice sets target exactly those skills.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="subjects" aria-labelledby="subjects-title">
+      <div class="l-wrap split">
+        <div>
+          <div class="section-head" style="grid-template-columns:1fr;margin-bottom:var(--s5)">
+            <span class="section-num" aria-hidden="true">02</span>
+            <h2 class="display" id="subjects-title">Two subjects, practised separately and together</h2>
+          </div>
+          <p style="color:var(--slate-soft);max-width:44ch">Format details on this page are placeholders until the official test structure is confirmed from Cardiff University sources.</p>
+        </div>
+        <div>
+          <div class="subject">
+            <div>
+              <h3>Mathematics</h3>
+              <p>Topic sets with worked solutions, progressing from fundamentals to timed mixed practice.</p>
+            </div>
+            <svg class="star twinkle" width="22" height="22" aria-hidden="true" style="color:var(--slate)"><use href="#star4"/></svg>
+          </div>
+          <div class="subject">
+            <div>
+              <h3>Critical Thinking</h3>
+              <p>Argument analysis, assumptions and inference, with explanations of why each option is right or wrong.</p>
+            </div>
+            <svg class="star twinkle d2" width="22" height="22" aria-hidden="true" style="color:var(--cornflower-deep)"><use href="#star4"/></svg>
+          </div>
+          <div class="subject">
+            <div>
+              <h3>Full mocks</h3>
+              <p>Both subjects under timed conditions, with results broken down by topic.</p>
+            </div>
+            <svg class="star twinkle d3" width="22" height="22" aria-hidden="true" style="color:var(--slate)"><use href="#star4"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section parents" id="parents" aria-labelledby="parents-title">
+      <svg class="arrow-shape" viewBox="0 0 200 200" aria-hidden="true"><path fill="currentColor" d="M200 0 40 70l46 22L20 200h46l50-86 34 30z"/></svg>
+      <div class="l-wrap">
+        <p class="eyebrow">For parents</p>
+        <h2 class="display" id="parents-title" style="font-size:var(--fs-xl);max-width:20ch;margin:var(--s3) 0 var(--s5)">See the progress, not just the score</h2>
+        <p>A difficult mock is information, not a verdict. Topic-level results show what has improved and what needs time, so conversations at home can be about the next step.</p>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="l-wrap">
+        <div class="section-head">
+          <span class="section-num" aria-hidden="true">03</span>
+          <h2 class="display" id="faq-title">Straight answers</h2>
+        </div>
+        <details>
+          <summary>Is elevate part of Cardiff University? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>No. elevate is an independent preparation service. It is not affiliated with, endorsed by or connected to Cardiff University or Cardiff University Kazakhstan.</p>
+        </details>
+        <details>
+          <summary>Are the mock questions from the real test? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>No. All questions are written as original practice material. They aim to match the style and skills of the test, never to copy it.</p>
+        </details>
+        <details>
+          <summary>Will this guarantee a score? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>No preparation can guarantee a result. Mock results are practice estimates, not predictions of an official score.</p>
+        </details>
+        <details>
+          <summary>How much does it cost? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Packages and prices are not final in this prototype.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="l-footer">
+    <div class="l-wrap">
+      <div>
+        <span class="wordmark" style="color:var(--slate-ink)">ele<svg aria-hidden="true"><use href="#wing"/></svg>ate</span>
+        <small style="margin-top:var(--s3)">Independent preparation for the Cardiff University Kazakhstan entrance test. Not affiliated with or endorsed by Cardiff University. Prototype only.</small>
+      </div>
+      <a href="https://www.instagram.com/elevate.academy.kz/" style="font-weight:650">@elevate.academy.kz</a>
+    </div>
+  </footer>
+</body>
+</html>
