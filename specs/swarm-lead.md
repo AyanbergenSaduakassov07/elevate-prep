@@ -20,3 +20,9 @@ Who does what (save Claude quota: delegate, review, merge)
 Tools: skills ui-ux-pro-max, mattpocock-skills:tdd and diagnosing-bugs, security-review, code-review, e2e-testing, dataviz, stop-slop for copy; MCPs context7, playwright, shadcn, codebase-memory. For free agents the ui-ux-pro-max copy is in ~/.claude/skills-archive/ui-ux-pro-max (copy into their .opencode/skills).
 
 Rules: no push, no deploy, no real payments, no secrets, no invented exam facts. Verify the Cardiff dates and format against the official policy before showing them. Keep .claude/handoff.md current and end with a plain report of verified and unverified.
+
+## Real mock material arrived (2026-12-30), user away 1 to 1.5 hours
+Files: /Users/ayanbergen/Desktop/Projects/elevate-prep/content/private/ (CT question paper and answers, Mathematics questions and answers, December 2026). Build the app's first real mock from them: transcribe all questions, options, passages, figures and answer keys through the @elevate/content importer, render maths with KaTeX, and check every transcribed item and key against the PDF pages (read the pages as images, not text extraction alone). Replace demo questions with it.
+- This material stays out of git and out of the client bundle; answer keys stay server-side.
+- Never give these PDFs or their questions to free or OpenRouter models, whose providers may train on inputs. You or Codex handle them; free agents work with the seed set.
+Keep working until the user returns: do not stop to ask questions; record open questions in the handoff and go on. Replace any worker that is stuck on quota or a prompt.
