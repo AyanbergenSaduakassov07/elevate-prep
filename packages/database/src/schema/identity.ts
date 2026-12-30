@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, pgTable, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, index, integer, pgTable, smallint, text, unique, uuid } from "drizzle-orm/pg-core";
 import { id, instant } from "./columns.ts";
 
 export const user = pgTable("user", {
@@ -76,7 +76,11 @@ export const profiles = pgTable("profiles", {
   timezone: text("timezone").notNull().default("Asia/Almaty"),
   guardianConsentAt: instant("guardian_consent_at"),
   marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
-}, (t) => [check("profiles_locale", sql`${t.locale} in ('en', 'ru', 'kk')`)]);
+  examDate: date("exam_date"),
+}, (t) => [
+  check("profiles_locale", sql`${t.locale} in ('en', 'ru', 'kk')`),
+  check("profiles_exam_date", sql`${t.examDate} in ('2027-02-06', '2027-02-13')`),
+]);
 
 export const guardianConsents = pgTable("guardian_consents", {
   id: id(),

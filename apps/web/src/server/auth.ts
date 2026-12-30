@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { consumeRateLimit, getDb, type Database } from "@elevate/database";
+import { consumeRateLimit, getDb, revokeSignIns, type Database } from "@elevate/database";
 import { account, rateLimit, session, user, verification } from "@elevate/database/schema";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -11,7 +11,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../features/auth/validation.ts";
 import { parseEnv, type AppEnv } from "./env.ts";
 
-export type Mail = (kind: "verify" | "reset", to: string, url: string) => Promise<void>;
+export type Mail = (kind: "verify" | "reset" | "change", to: string, url: string) => Promise<void>;
 
 /** Development sender: no email leaves the machine. */
 export const logMail = (env: AppEnv): Mail => async (kind, to, url) => {
@@ -19,7 +19,7 @@ export const logMail = (env: AppEnv): Mail => async (kind, to, url) => {
   if (env.MAIL_LOG_FILE) await appendFile(env.MAIL_LOG_FILE, `${JSON.stringify({ kind, to, url })}\n`);
 };
 
-const IP_PATHS = ["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email"];
+const IP_PATHS = ["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email", "/change-email"];
 /** Per account, whatever address the requests come from. */
 const EMAIL_LIMITS: Record<string, { max: number; seconds: number }> = {
   "/sign-in/email": { max: 10, seconds: 900 },
@@ -53,17 +53,26 @@ function rateLimitOptions(env: AppEnv) {
   return { enabled: true, storage: "database" as const, customRules };
 }
 
+const hashEmail = (email: string) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
+
+/** An email-change approval link can be replayed for an hour, so verification mail is capped per recipient. */
+const capVerification = (db: Database, mail: Mail): Mail => async (kind, to, url) => {
+  if (kind === "verify" && !await consumeRateLimit(db, `mail:verify:${hashEmail(to)}`, 3, 900_000)) return;
+  await mail(kind, to, url);
+};
+
 const limitByEmail = (db: Database) => createAuthMiddleware(async (ctx) => {
   const limit = EMAIL_LIMITS[ctx.path];
   const email: unknown = ctx.body?.email;
   if (!limit || typeof email !== "string") return;
-  const key = `email:${createHash("sha256").update(email.trim().toLowerCase()).digest("hex")}|${ctx.path}`;
+  const key = `email:${hashEmail(email)}|${ctx.path}`;
   if (!await consumeRateLimit(db, key, limit.max, limit.seconds * 1000)) {
     throw new APIError("TOO_MANY_REQUESTS", { message: "Too many requests. Please try again later." });
   }
 });
 
-export function createAuth(db: Database, env: AppEnv, mail: Mail = logMail(env)) {
+export function createAuth(db: Database, env: AppEnv, sender: Mail = logMail(env)) {
+  const mail = capVerification(db, sender);
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -71,6 +80,10 @@ export function createAuth(db: Database, env: AppEnv, mail: Mail = logMail(env))
     advanced: { database: { generateId: "uuid" }, ipAddress: ipOptions(env) },
     rateLimit: rateLimitOptions(env),
     disabledPaths: ADMIN_PATHS,
+    user: {
+      // The current address approves first; only then does the new one get its verification link.
+      changeEmail: { enabled: true, sendChangeEmailConfirmation: ({ user: from, url }) => mail("change", from.email, url) },
+    },
     hooks: { before: limitByEmail(db) },
     emailAndPassword: {
       enabled: true,
@@ -87,6 +100,8 @@ export function createAuth(db: Database, env: AppEnv, mail: Mail = logMail(env))
     emailVerification: {
       sendOnSignUp: true,
       sendVerificationEmail: ({ user: to, url }) => mail("verify", to.email, url),
+      // Runs after sign-up verification (nothing to revoke yet) and after an email change.
+      afterEmailVerification: ({ id }) => revokeSignIns(db, id),
     },
     // content_admin gets no user administration; the content screens check the role themselves.
     plugins: [

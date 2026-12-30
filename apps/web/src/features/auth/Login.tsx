@@ -1,19 +1,24 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, Field, LinkButton } from "../../components/ui";
 import { AuthForm, AuthPage } from "./AuthForm";
 import { auth } from "./client";
 import { compact, emailError, secret, text } from "./validation";
 
 export function Login() {
+  const navigate = useNavigate();
   return (
     <AuthPage title="Log in">
       <AuthForm
         submitLabel="Log in"
         pendingLabel="Logging in…"
         validate={(d) => compact({ email: emailError(text(d, "email")), password: secret(d, "password") ? undefined : "Enter your password." })}
-        action={(d) => auth.signIn({ email: text(d, "email"), password: secret(d, "password"), rememberMe: d.has("remember") })}
+        action={async (d) => {
+          const result = await auth.signIn({ email: text(d, "email"), password: secret(d, "password"), rememberMe: d.has("remember") });
+          if (result.ok) await navigate({ to: "/dashboard" });
+          return result;
+        }}
         success={<>
-          <p>You are logged in.</p>
+          <p>You are logged in. Opening your dashboard…</p>
           <LinkButton to="/dashboard">Go to dashboard</LinkButton>
         </>}
       >

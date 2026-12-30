@@ -1,11 +1,21 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AppShell } from "../../components/shells";
-import { Button, Card, CardTitle, Field, LinkButton, PageHeader, Select, Unavailable } from "../../components/ui";
+import { Button, Card, CardTitle, Field, PageHeader, Select } from "../../components/ui";
+import { storeExamDate } from "../../data/api";
+import { EXAM_DATES, formatExamDate, type ExamDate } from "../../data/exam-date";
+import { ExamCountdown } from "../progress/ExamCountdown";
 import { auth, AUTH_MESSAGES, type AuthResult } from "../auth/client";
+import { EmailChange, SecurityAndData } from "./AccountAccess";
 import { profileErrors, TIME_ZONES, type Profile } from "./data";
 
 const route = getRouteApi("/settings");
+
+async function save({ fullName, timeZone, examDate }: Profile) {
+  const result = await auth.saveProfile({ preferredName: fullName.trim(), timeZone });
+  if (result.ok && examDate) await storeExamDate({ data: examDate });
+  return result;
+}
 
 export function Settings() {
   const [profile, setProfile] = useState<Profile>(route.useLoaderData());
@@ -18,25 +28,30 @@ export function Settings() {
     const next = profileErrors(profile);
     setErrors(next);
     if (next.fullName) return;
-    const result = await auth.saveProfile({ preferredName: profile.fullName.trim(), city: profile.city, timeZone: profile.timeZone, focus: "" })
-      .catch((error: unknown): AuthResult => {
-        console.error("could not save the profile", error);
-        return { ok: false, code: "network" };
-      });
-    setStatus(result.ok ? { ok: true, text: "Name and time zone saved." } : { ok: false, text: AUTH_MESSAGES[result.code] });
+    const result = await save(profile).catch((error: unknown): AuthResult => {
+      console.error("could not save the profile", error);
+      return { ok: false, code: "network" };
+    });
+    setStatus(result.ok ? { ok: true, text: "Profile saved." } : { ok: false, text: AUTH_MESSAGES[result.code] });
   }
 
   return (
     <AppShell>
       <PageHeader title="Profile and settings" />
       <div className="grid max-w-2xl gap-6">
-        <p className="text-sm text-muted">Your name and time zone are saved. City is not stored yet.</p>
+        {profile.examDate && <ExamCountdown date={profile.examDate} changeLink={false} />}
         <Card>
           <CardTitle>Profile</CardTitle>
           <form onSubmit={submit} noValidate className="grid gap-4">
             <Field label="Full name" autoComplete="name" value={profile.fullName} error={errors.fullName} onChange={(e) => edit({ fullName: e.target.value })} />
-            <Field label="Email" type="email" value={profile.email} readOnly hint="Email changes are not available yet." />
-            <Field label="City" autoComplete="address-level2" value={profile.city} onChange={(e) => edit({ city: e.target.value })} />
+            <div>
+              <label htmlFor="exam-date" className="text-sm font-semibold">Exam date</label>
+              <select id="exam-date" className="mt-1 min-h-11 w-full rounded-[6px] border border-control bg-paper px-3 py-2 text-base text-ink"
+                value={profile.examDate ?? ""} onChange={(e) => edit({ examDate: e.target.value as ExamDate })}>
+                {!profile.examDate && <option value="" disabled>Choose a date</option>}
+                {EXAM_DATES.map((d) => <option key={d} value={d}>{formatExamDate(d)}</option>)}
+              </select>
+            </div>
             <Select label="Time zone" options={TIME_ZONES} value={profile.timeZone} onChange={(e) => edit({ timeZone: e.target.value })} />
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit">Save profile</Button>
@@ -44,14 +59,8 @@ export function Settings() {
             </div>
           </form>
         </Card>
-        <Card>
-          <CardTitle>Security and data</CardTitle>
-          <p className="mb-4 text-sm text-muted">Animations follow your device's reduced motion setting.</p>
-          <div className="flex flex-wrap items-start gap-4">
-            <LinkButton to="/reset-password" variant="secondary">Reset password</LinkButton>
-            <Unavailable reason="Account deletion needs the server." variant="danger">Delete account</Unavailable>
-          </div>
-        </Card>
+        <EmailChange current={profile.email} />
+        <SecurityAndData />
       </div>
     </AppShell>
   );

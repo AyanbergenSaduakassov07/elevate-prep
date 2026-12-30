@@ -54,6 +54,10 @@ test("register, verify, sit the mock, submit, read results and review", async ({
   await open(page, "/results");
   await expect(page.getByText("Latest: Fixture mock")).toBeVisible();
 
+  // Nothing left to prepare: the dashboard now points at the review (walkthrough bug 5).
+  await open(page, "/dashboard");
+  await expect(page.getByRole("region", { name: "Review your answers" })).toBeVisible();
+
   const other = await (await browser.newContext()).newPage();
   await registerAndLogIn(other, `b-${randomUUID()}@example.test`);
   await open(other, review);

@@ -64,10 +64,10 @@ describe("catalog and profile", () => {
 
   it("stores the preferred name and time zone", async () => {
     const userId = await student("profile");
-    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Almaty" });
+    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Almaty", examDate: null });
     await saveProfile(database.db, userId, { displayName: "Dana", timeZone: "Asia/Oral" });
     await saveProfile(database.db, userId, { displayName: "Dana", timeZone: "Asia/Aqtau" });
-    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Aqtau" });
+    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Aqtau", examDate: null });
   });
 });
 

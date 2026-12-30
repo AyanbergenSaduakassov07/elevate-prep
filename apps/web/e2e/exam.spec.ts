@@ -209,21 +209,21 @@ test("resets the password through the logged link", async ({ page }) => {
   await logIn(password);
   await expect(page.getByText("That email and password do not match.")).toBeVisible();
   await logIn(fresh);
-  await expect(page.getByText("You are logged in.")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard/);
 
   // A used link is dead.
   await open(page, link()!);
   await expect(page.getByText("This link is invalid or has expired.")).toBeVisible();
 });
 
-test("saves the time zone chosen at onboarding", async ({ page }) => {
+test("saves the name and time zone from settings", async ({ page }) => {
   await registerAndLogIn(page, newEmail());
-  await open(page, "/onboarding");
-  await page.getByLabel("What should we call you?").fill("Dana");
+  await open(page, "/settings");
+  await page.getByLabel("Full name").fill("Dana");
   await page.getByLabel("Time zone").selectOption("Asia/Oral");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Your profile is saved.")).toBeVisible();
-  await open(page, "/settings");
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  await page.reload();
   await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Oral");
   await expect(page.getByLabel("Full name")).toHaveValue("Dana");
 });

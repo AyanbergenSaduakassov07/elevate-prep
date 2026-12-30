@@ -29,6 +29,13 @@
       "when": 1798639212212,
       "tag": "0003_exam_is_free",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798643929333,
+      "tag": "0004_exam_date",
+      "breakpoints": true
     }
   ]
 }

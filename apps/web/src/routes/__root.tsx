@@ -8,7 +8,7 @@ import {
   notFound,
 } from "@tanstack/react-router";
 import { guard } from "../data/api";
-import { levelFor } from "../lib/access";
+import { levelFor, needsExamDate } from "../lib/access";
 import appCss from "../styles/app.css?url";
 
 export const Route = createRootRoute({
@@ -17,7 +17,7 @@ export const Route = createRootRoute({
     const level = levelFor(location.pathname);
     if (!level) return;
     try {
-      await guard({ data: level });
+      await guard({ data: { level, dated: needsExamDate(location.pathname) } });
     } catch (error) {
       // A refusal is an expected answer, not a crash: the router logs thrown errors, but not a not-found.
       if (error instanceof Error && error.message === "Forbidden") throw notFound({ data: "forbidden" });

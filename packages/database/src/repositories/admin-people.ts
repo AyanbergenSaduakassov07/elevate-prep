@@ -8,6 +8,7 @@ import { entitlements, orders, products } from "../schema/payments.ts";
 import type { AdminResult } from "./admin-content.ts";
 import { writeAudit, type Actor } from "./audit.ts";
 import type { DatabaseReader } from "./content.ts";
+import { notDeleted } from "./profiles.ts";
 
 /** The entitlement kind of an attempt granted by hand. */
 export const GRANT_KIND = "mock_attempt";
@@ -22,7 +23,7 @@ export async function getAdminCounts(db: DatabaseReader) {
     inReview: sql<number>`count(*) filter (where ${latest.status} = 'review')::int`,
   }).from(latest);
   const [exams] = await db.select({ n: count() }).from(examVersions).where(eq(examVersions.status, "published"));
-  const [users] = await db.select({ n: count() }).from(user);
+  const [users] = await db.select({ n: count() }).from(user).where(notDeleted);
   const [submitted] = await db.select({ n: count() }).from(attempts).where(eq(attempts.status, "submitted"));
   const [money] = await db.select({
     paid: sql<number>`count(*) filter (where ${orders.status} = 'paid')::int`,
@@ -43,6 +44,7 @@ export interface UserFilter { search?: string | undefined; role?: "student" | "c
 
 export async function listUsers(db: DatabaseReader, { search, role }: UserFilter = {}) {
   const where = and(
+    notDeleted,
     search ? or(ilike(user.name, containing(search)), ilike(user.email, containing(search))) : undefined,
     role ? eq(user.role, role) : undefined,
   );

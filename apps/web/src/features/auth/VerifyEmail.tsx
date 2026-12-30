@@ -17,6 +17,14 @@ export function VerifyEmail() {
     );
   }
 
+  if (!failed && search.changed !== undefined) {
+    return (
+      <AuthPage title="Link accepted" lead="If you just approved an email change from your old address, now open the link we sent to the new one. If this was that second link, you have been signed out everywhere: log in with your new address.">
+        <LinkButton to="/login">Log in</LinkButton>
+      </AuthPage>
+    );
+  }
+
   return (
     <AuthPage title="Verify your email" lead="Open the link we emailed when you registered. If it did not arrive, request another.">
       {failed && <p role="alert" className="rounded-[6px] bg-bad-bg px-3 py-2 text-sm text-bad">{AUTH_MESSAGES.invalid_token}</p>}
