@@ -1,8 +1,51 @@
 @import "tailwindcss";
+@import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/onest";
+@import "./tokens.css";
 
-@theme {
-  --color-cornflower: #9fbaf1;
-  --color-cream: #fdfdf5;
-  --color-slate: #3d568f;
-  --color-lime: #eaf3b2;
+/* Tailwind utilities mapped to the tokens: bg-canvas, text-ink, border-line, etc. */
+@theme inline {
+  --color-cornflower: var(--color-brand-cornflower);
+  --color-cream: var(--color-brand-cream);
+  --color-slate: var(--color-brand-slate);
+  --color-slate-deep: var(--color-slate-800);
+  --color-lime: var(--color-brand-lime);
+  --color-lime-soft: var(--color-lime-150);
+  --color-canvas: var(--surface-canvas);
+  --color-paper: var(--surface-paper);
+  --color-sunken: var(--surface-sunken);
+  --color-selected: var(--surface-selected);
+  --color-hover: var(--surface-hover);
+  --color-ink: var(--text-primary);
+  --color-heading: var(--text-heading);
+  --color-muted: var(--text-secondary);
+  --color-line: var(--border-hairline);
+  --color-control: var(--border-control);
+  --color-ok: var(--status-success-fg);
+  --color-ok-bg: var(--status-success-bg);
+  --color-warn: var(--status-warning-fg);
+  --color-warn-bg: var(--status-warning-bg);
+  --color-bad: var(--status-danger-fg);
+  --color-bad-bg: var(--status-danger-bg);
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-display: "Unbounded Variable", "Onest Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--surface-canvas); color: var(--text-primary); font-family: var(--font-sans); line-height: var(--leading-body); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); color: var(--text-heading); line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); font-weight: 700; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--focus-ring-inner); outline-offset: var(--focus-ring-offset); box-shadow: 0 0 0 5px rgb(159 186 241 / 0.55); }
+  button:not(:disabled), [role="button"], summary, select { cursor: pointer; }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+}
+
+dialog { margin: auto; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); background: var(--surface-paper); color: var(--text-primary); padding: 0; box-shadow: var(--shadow-lg); }
+dialog[open] { animation: rise var(--duration-normal) var(--ease-out); }
+dialog::backdrop { background: rgb(20 29 51 / 0.45); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.rise { animation: rise var(--duration-deliberate) var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

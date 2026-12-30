@@ -20,10 +20,23 @@ export const Route = createRootRoute({
           "Independent preparation platform for the Cardiff University Kazakhstan entrance test.",
       },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+    ],
   }),
   component: RootComponent,
+  notFoundComponent: NotFound,
 });
+
+function NotFound() {
+  return (
+    <main className="p-8">
+      <h1 className="text-2xl">Page not found</h1>
+      <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
+    </main>
+  );
+}
 
 function RootComponent() {
   return (
