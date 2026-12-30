@@ -35,6 +35,7 @@ import { Route as MocksIndexRouteImport } from './routes/mocks.index'
 import { Route as PracticeIndexRouteImport } from './routes/practice.index'
 import { Route as PracticeTopicIdRouteImport } from './routes/practice.$topicId'
 import { Route as ResultsIndexRouteImport } from './routes/results.index'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ExamMockIdIndexRouteImport } from './routes/exam.$mockId.index'
 import { Route as ExamMockIdCompleteRouteImport } from './routes/exam.$mockId.complete'
 import { Route as MocksMockIdIndexRouteImport } from './routes/mocks.$mockId.index'
@@ -172,6 +173,11 @@ const ResultsIndexRoute = ResultsIndexRouteImport.update({
   path: '/results/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExamMockIdIndexRoute = ExamMockIdIndexRouteImport.update({
   id: '/exam/$mockId/',
   path: '/exam/$mockId/',
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/mocks/': typeof MocksIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/results/': typeof ResultsIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
   '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
   '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/mocks': typeof MocksIndexRoute
   '/practice': typeof PracticeIndexRoute
   '/results': typeof ResultsIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
   '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
   '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/mocks/': typeof MocksIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/results/': typeof ResultsIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
   '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
   '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/mocks/'
     | '/practice/'
     | '/results/'
+    | '/api/auth/$'
     | '/exam/$mockId/complete'
     | '/mocks/$mockId/instructions'
     | '/mocks/$mockId/readiness'
@@ -369,6 +379,7 @@ export interface FileRouteTypes {
     | '/mocks'
     | '/practice'
     | '/results'
+    | '/api/auth/$'
     | '/exam/$mockId/complete'
     | '/mocks/$mockId/instructions'
     | '/mocks/$mockId/readiness'
@@ -403,6 +414,7 @@ export interface FileRouteTypes {
     | '/mocks/'
     | '/practice/'
     | '/results/'
+    | '/api/auth/$'
     | '/exam/$mockId/complete'
     | '/mocks/$mockId/instructions'
     | '/mocks/$mockId/readiness'
@@ -438,6 +450,7 @@ export interface RootRouteChildren {
   MocksIndexRoute: typeof MocksIndexRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
   ResultsIndexRoute: typeof ResultsIndexRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ExamMockIdCompleteRoute: typeof ExamMockIdCompleteRoute
   MocksMockIdInstructionsRoute: typeof MocksMockIdInstructionsRoute
   MocksMockIdReadinessRoute: typeof MocksMockIdReadinessRoute
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/exam/$mockId/': {
       id: '/exam/$mockId/'
       path: '/exam/$mockId'
@@ -702,6 +722,7 @@ const rootRouteChildren: RootRouteChildren = {
   MocksIndexRoute: MocksIndexRoute,
   PracticeIndexRoute: PracticeIndexRoute,
   ResultsIndexRoute: ResultsIndexRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ExamMockIdCompleteRoute: ExamMockIdCompleteRoute,
   MocksMockIdInstructionsRoute: MocksMockIdInstructionsRoute,
   MocksMockIdReadinessRoute: MocksMockIdReadinessRoute,
@@ -714,10 +735,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

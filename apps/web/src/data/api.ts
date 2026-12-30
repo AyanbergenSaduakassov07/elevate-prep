@@ -1,0 +1,111 @@
+/** Server functions: the only route from a screen to the services. Each one authenticates first. */
+import { getDb } from "@elevate/database";
+import { createServerFn } from "@tanstack/react-start";
+import { notFound } from "@tanstack/react-router";
+import { z } from "zod";
+import { BANK } from "../server/demo-bank";
+import * as exam from "../server/exam";
+import * as practice from "../server/practice";
+import * as results from "../server/results";
+import { requireUser } from "../server/session";
+
+const found = <T>(value: T | undefined): T => {
+  if (value === undefined) throw notFound();
+  return value;
+};
+
+const label = z.string().regex(/^[A-E]$/);
+const position = z.number().int().min(1).max(500);
+const op = z.strictObject({
+  opId: z.uuid(), clientSeq: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER), sectionPosition: position, position,
+  selectedLabel: label.nullable(), openText: z.string().max(20_000).nullable(), flagged: z.boolean(), eliminated: z.array(label).max(5),
+});
+const id = z.string().min(1).max(100);
+const attempt = z.object({ attemptId: id });
+const lease = attempt.extend({ leaseToken: z.string().min(1).max(100), leaseEpoch: z.number().int().min(1) });
+const ops = z.array(op).max(100);
+
+export const guard = createServerFn({ method: "GET" })
+  .validator(z.enum(["student", "staff", "admin"]))
+  .handler(async ({ data }) => void await requireUser(data));
+
+export const getMe = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  return { name: user.name, email: user.email };
+});
+
+export const startExam = createServerFn({ method: "POST" })
+  .validator(z.object({ mockId: id }))
+  .handler(async ({ data }) => exam.startExam(getDb(), (await requireUser()).id, data.mockId));
+
+export const getExamState = createServerFn({ method: "POST" })
+  .validator(attempt)
+  .handler(async ({ data }) => found(await exam.getExamState(getDb(), (await requireUser()).id, data.attemptId)));
+
+export const saveExamAnswers = createServerFn({ method: "POST" })
+  .validator(lease.extend({ ops }))
+  .handler(async ({ data }) => found(await exam.saveExamAnswers(getDb(), (await requireUser()).id, data.attemptId, data, data.ops)));
+
+export const finishExamSection = createServerFn({ method: "POST" })
+  .validator(lease.extend({ position, ops }))
+  .handler(async ({ data }) =>
+    found(await exam.finishSection(getDb(), (await requireUser()).id, data.attemptId, data, data.position, data.ops)));
+
+export const getMocks = createServerFn({ method: "GET" }).handler(async () => results.getMocks(getDb(), (await requireUser()).id));
+
+export const getMock = createServerFn({ method: "GET" })
+  .validator(id)
+  .handler(async ({ data }) => (await results.getMocks(getDb(), (await requireUser()).id)).find((m) => m.id === data) ?? null);
+
+export const getAttempts = createServerFn({ method: "GET" }).handler(async () => results.getAttempts(getDb(), (await requireUser()).id));
+
+export const getReview = createServerFn({ method: "GET" })
+  .validator(id)
+  .handler(async ({ data }) => results.getReview(getDb(), (await requireUser()).id, data));
+
+export const getAnalytics = createServerFn({ method: "GET" }).handler(async () => results.getAnalytics(getDb(), (await requireUser()).id));
+
+export const getDashboard = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  const db = getDb();
+  const { attempts, topics } = await results.getAnalytics(db, user.id);
+  return { firstName: user.name.split(" ")[0] ?? user.name, attempts, topics, mocks: await results.getMocks(db, user.id) };
+});
+
+export const getHistory = createServerFn({ method: "GET" }).handler(async () => ({
+  attempts: await results.getAttempts(getDb(), (await requireUser()).id),
+}));
+
+export const getPracticeOverview = createServerFn({ method: "GET" }).handler(async () => {
+  await requireUser();
+  return practice.getPracticeOverview();
+});
+
+export const getPracticeSet = createServerFn({ method: "GET" })
+  .validator(id)
+  .handler(async ({ data }) => {
+    await requireUser();
+    return practice.getPracticeSet(data) ?? null;
+  });
+
+export const checkPractice = createServerFn({ method: "POST" })
+  .validator(z.object({ questionId: id, chosen: label }))
+  .handler(async ({ data }) => {
+    await requireUser();
+    return found(practice.checkPractice(data.questionId, data.chosen));
+  });
+
+export const getMistakes = createServerFn({ method: "GET" }).handler(async () => {
+  await requireUser();
+  return practice.getMistakes();
+});
+
+export const getAdminQuestions = createServerFn({ method: "GET" }).handler(async () => {
+  await requireUser("staff");
+  return BANK;
+});
+
+export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser("staff");
+  return { questions: BANK, isAdmin: user.role === "admin" };
+});

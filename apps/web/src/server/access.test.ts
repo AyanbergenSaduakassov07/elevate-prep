@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { allows, levelFor } from "../lib/access";
+import { parseEnv } from "./env";
+
+describe("access", () => {
+  it("protects every page that is not explicitly public", () => {
+    expect(["/", "/login", "/help"].map(levelFor)).toEqual([null, null, null]);
+    expect(["/dashboard", "/exam/x", "/new-screen"].map(levelFor)).toEqual(["student", "student", "student"]);
+    expect(["/admin", "/admin/questions", "/Admin/", "/admin/users/", "/admin/payments"].map(levelFor))
+      .toEqual(["staff", "staff", "staff", "admin", "admin"]);
+  });
+
+  it("keeps students out of staff screens and content admins out of user administration", () => {
+    expect([allows("student", "staff"), allows("content_admin", "staff"), allows("content_admin", "admin"), allows("admin", "admin")])
+      .toEqual([false, true, false, true]);
+    expect([allows(undefined, "student"), allows("student,admin", "admin")]).toEqual([false, false]);
+  });
+
+  it("refuses to start without a real secret", () => {
+    const env = { DATABASE_URL: "postgresql://u:p@localhost/db", BETTER_AUTH_URL: "http://localhost:3000", BETTER_AUTH_SECRET: "x".repeat(32) };
+    expect(parseEnv(env).BETTER_AUTH_URL).toBe(env.BETTER_AUTH_URL);
+    expect(() => parseEnv({ ...env, BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
+    expect(() => parseEnv({ ...env, NODE_ENV: "production" })).toThrow(/MAIL_TRANSPORT/);
+  });
+});

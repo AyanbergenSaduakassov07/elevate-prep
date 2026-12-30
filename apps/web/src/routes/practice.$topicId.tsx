@@ -1,13 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AppShell } from "../components/shells";
 import { EmptyState, LinkButton } from "../components/ui";
-import { getPracticeSet } from "../data/student-api";
+import { getPracticeSet } from "../data/api";
 import { loadStates } from "../features/mocks/states";
 import { PracticeSession } from "../features/practice/PracticeSession";
 
 export const Route = createFileRoute("/practice/$topicId")({
   loader: async ({ params }) => {
-    const set = await getPracticeSet(params.topicId);
+    const set = await getPracticeSet({ data: params.topicId });
     if (!set) throw notFound();
     return set;
   },

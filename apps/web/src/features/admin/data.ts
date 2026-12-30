@@ -1,6 +1,6 @@
 /** Data access for admin screens. Swap the bodies for API calls; keep the signatures. */
 import { EXAM_SPEC } from "../../data/exam-spec";
-import { QUESTIONS, type Question, type SectionId } from "../../data/questions";
+import type { Question, SectionId } from "../../data/questions";
 
 export type ContentStatus = "draft" | "in_review" | "published";
 export type BankQuestion = Question & { readonly status: ContentStatus; readonly note?: string };
@@ -48,8 +48,6 @@ export type Role = "student" | "editor" | "admin";
 export interface User { readonly id: string; readonly name: string; readonly email: string; readonly role: Role; readonly active: boolean; readonly joined: string }
 export interface Payment { readonly id: string; readonly userId: string; readonly plan: string; readonly amountKzt: number; readonly status: "paid" | "declined" | "pending"; readonly date: string }
 
-const BANK: readonly BankQuestion[] = QUESTIONS.map((q, i) => ({ ...q, status: i % 4 === 2 ? "in_review" : i % 4 === 3 ? "draft" : "published" }));
-
 const USERS: readonly User[] = [
   { id: "u1", name: "Sample Student", email: "student@example.com", role: "student", active: true, joined: "2026-11-20" },
   { id: "u2", name: "Sample Student Two", email: "student2@example.com", role: "student", active: false, joined: "2026-11-28" },
@@ -63,15 +61,11 @@ const PAYMENTS: readonly Payment[] = [
   { id: "MOCK-1001", userId: "u2", plan: "Season pass", amountKzt: 39900, status: "pending", date: "2026-12-01" },
 ];
 
-export async function getQuestions(): Promise<readonly BankQuestion[]> {
-  return BANK;
-}
 export async function getUsers(): Promise<readonly User[]> {
   return USERS;
 }
 export async function getPayments(): Promise<readonly (Payment & { email: string })[]> {
   return PAYMENTS.map((p) => ({ ...p, email: USERS.find((u) => u.id === p.userId)?.email ?? "unknown" }));
 }
-export async function getOverview() {
-  return { questions: BANK, users: USERS, payments: PAYMENTS };
-}
+/** Sample people and payments, no real records. The question bank comes from the server. */
+export const SAMPLE = { users: USERS, payments: PAYMENTS };

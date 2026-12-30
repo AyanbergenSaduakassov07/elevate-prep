@@ -1,16 +1,12 @@
-/**
- * The only place the app talks to authentication. No backend exists yet: every call
- * reports "unavailable". To plug in Better Auth, implement these methods with
- * authClient.signUp.email, signIn.email, requestPasswordReset, resetPassword,
- * sendVerificationEmail and updateUser, then set AUTH_READY to true.
- * Verification links should return to VERIFY_CALLBACK, reset links to RESET_REDIRECT.
- */
-export const AUTH_READY: boolean = false;
+/** The only place the app talks to authentication (Better Auth, served from /api/auth). */
+import { createAuthClient } from "better-auth/react";
+
+export const AUTH_READY: boolean = true;
 export const VERIFY_CALLBACK = "/verify-email?verified=true";
 export const RESET_REDIRECT = "/reset-password";
 
 export const AUTH_MESSAGES = {
-  unavailable: "Accounts are not open yet. Nothing was sent or saved.",
+  unavailable: "That did not work. Check the details and try again.",
   invalid_credentials: "That email and password do not match.",
   email_not_verified: "Verify your email address before logging in.",
   invalid_token: "This link is invalid or has expired. Request a new one.",
@@ -30,19 +26,36 @@ export interface Profile {
 export interface AuthClient {
   signUp(input: { name: string; email: string; password: string }): Promise<AuthResult>;
   signIn(input: { email: string; password: string; rememberMe: boolean }): Promise<AuthResult>;
+  signOut(): Promise<AuthResult>;
   requestPasswordReset(input: { email: string }): Promise<AuthResult>;
   resetPassword(input: { token: string; newPassword: string }): Promise<AuthResult>;
   sendVerification(input: { email: string }): Promise<AuthResult>;
   saveProfile(input: Profile): Promise<AuthResult>;
 }
 
-const unavailable = async (): Promise<AuthResult> => ({ ok: false, code: "unavailable" });
+const client = createAuthClient();
+
+type Response = { error: { code?: string; status: number } | null };
+
+const CODES: Record<string, keyof typeof AUTH_MESSAGES> = {
+  INVALID_EMAIL_OR_PASSWORD: "invalid_credentials",
+  EMAIL_NOT_VERIFIED: "email_not_verified",
+  INVALID_TOKEN: "invalid_token",
+};
+
+export function toResult({ error }: Response): AuthResult {
+  if (!error) return { ok: true };
+  if (error.status === 429) return { ok: false, code: "rate_limited" };
+  return { ok: false, code: CODES[error.code ?? ""] ?? (error.status === 0 || error.status >= 500 ? "network" : "unavailable") };
+}
 
 export const auth: AuthClient = {
-  signUp: unavailable,
-  signIn: unavailable,
-  requestPasswordReset: unavailable,
-  resetPassword: unavailable,
-  sendVerification: unavailable,
-  saveProfile: unavailable,
+  signUp: async (input) => toResult(await client.signUp.email({ ...input, callbackURL: VERIFY_CALLBACK })),
+  signIn: async (input) => toResult(await client.signIn.email(input)),
+  signOut: async () => toResult(await client.signOut()),
+  requestPasswordReset: async ({ email }) => toResult(await client.requestPasswordReset({ email, redirectTo: RESET_REDIRECT })),
+  resetPassword: async (input) => toResult(await client.resetPassword(input)),
+  sendVerification: async ({ email }) => toResult(await client.sendVerificationEmail({ email, callbackURL: VERIFY_CALLBACK })),
+  // shortcut: only the name is stored; city, time zone and focus need a profile service.
+  saveProfile: async ({ preferredName }) => toResult(await client.updateUser({ name: preferredName })),
 };

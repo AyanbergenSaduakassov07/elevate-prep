@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getAttempts, getReview, outcomeOf, weakestTopics } from "./data";
+import { outcomeOf, weakestTopics, type ReviewItem } from "./data";
 
 describe("results data", () => {
-  it("returns attempts newest first, scored", async () => {
-    const [latest] = await getAttempts();
-    expect(latest?.id).toBe("a3");
-    expect(latest?.score.combinedPercent).toBeCloseTo((21 / 30 + 22 / 33) * 50);
-  });
-
-  it("classifies every outcome and returns null for an unknown attempt", async () => {
-    const review = await getReview("a3");
-    expect(new Set(review?.items.map(outcomeOf))).toEqual(new Set(["correct", "incorrect", "unanswered", "open"]));
-    expect(await getReview("nope")).toBeNull();
+  it("classifies every outcome", () => {
+    const item = (chosen: string, kind: "MCQ" | "OPEN" = "MCQ"): ReviewItem =>
+      ({ number: 1, chosen, question: { id: "q", section: "MATH", kind, topic: "t", stem: "s", options: [], correct: "A", explanation: "" } });
+    expect([item("A"), item("B"), item(""), item("text", "OPEN")].map(outcomeOf)).toEqual(["correct", "incorrect", "unanswered", "open"]);
   });
 
   it("picks the lowest mastery topics", () => {

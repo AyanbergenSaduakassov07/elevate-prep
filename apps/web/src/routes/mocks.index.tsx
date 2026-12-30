@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getMocks } from "../data/student-api";
+import { getMocks } from "../data/api";
 import { MockCatalog } from "../features/mocks/MockCatalog";
 import { loadStates } from "../features/mocks/states";
 

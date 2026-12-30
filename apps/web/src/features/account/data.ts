@@ -1,5 +1,5 @@
 /** Data access for account screens. Payments are mock only: no provider is connected. */
-import { PLANS, STUDENT } from "../../data/sample";
+import { PLANS } from "../../data/sample";
 
 export type OrderStatus = "paid" | "declined" | "pending";
 export interface Order { readonly id: string; readonly date: string; readonly plan: string; readonly amountKzt: number; readonly status: OrderStatus }
@@ -22,8 +22,4 @@ export const profileErrors = (p: Profile) => ({
 
 export async function getOrders(): Promise<readonly Order[]> {
   return ORDERS;
-}
-
-export async function getProfile(): Promise<Profile> {
-  return { fullName: STUDENT.fullName, email: STUDENT.email, city: STUDENT.city, timeZone: "Asia/Almaty" };
 }

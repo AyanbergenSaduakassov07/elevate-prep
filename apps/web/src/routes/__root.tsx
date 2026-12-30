@@ -6,9 +6,16 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import { guard } from "../data/api";
+import { levelFor } from "../lib/access";
 import appCss from "../styles/app.css?url";
 
 export const Route = createRootRoute({
+  // One gate for every screen; each server function still checks the session itself.
+  beforeLoad: async ({ location }) => {
+    const level = levelFor(location.pathname);
+    if (level) await guard({ data: level });
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -27,6 +34,14 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
   notFoundComponent: NotFound,
+  errorComponent: ({ error }) => (
+    <RootDocument>
+      <main className="p-8" role="alert">
+        <h1 className="text-2xl">{error instanceof Error && error.message === "Forbidden" ? "You do not have access to this page" : "Something went wrong"}</h1>
+        <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
+      </main>
+    </RootDocument>
+  ),
 });
 
 function NotFound() {

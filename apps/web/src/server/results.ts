@@ -1,0 +1,102 @@
+/** Read side: catalog, history, results, review and analytics for one user. */
+import {
+  getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, listAttemptSummaries,
+  listPublishedExams, listTopics, type Database,
+} from "@elevate/database";
+import { scoreRaw } from "@elevate/domain";
+import type { ReviewItem } from "../features/results/data.ts";
+import type { Mock, ScoredAttempt, SectionId, Topic } from "../data/types.ts";
+import { stemOf, textOf } from "./document.ts";
+import { getExamState, isOpen, isUuid } from "./exam.ts";
+
+/** Lazy finalization: an attempt whose time ran out while nobody was looking is scored before it is listed. */
+async function summaries(db: Database, userId: string) {
+  let rows = await listAttemptSummaries(db, userId);
+  const open = rows.filter((r) => isOpen(r.status));
+  if (open.length === 0) return rows;
+  for (const row of open) await getExamState(db, userId, row.id);
+  return listAttemptSummaries(db, userId);
+}
+
+const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? "MATH" : "CT");
+
+export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
+  const mine = await summaries(db, userId);
+  return (await listPublishedExams(db)).map((exam) => {
+    const attempts = mine.filter((a) => a.code === exam.code);
+    const sections = exam.sections.map((s) => ({ name: s.title, questions: s.questions, minutes: Math.round(s.durationSeconds / 60) }));
+    return {
+      id: exam.code,
+      title: exam.title,
+      summary: sections.map((s) => `${s.name}: ${s.questions} questions in ${s.minutes} minutes`).join(". ") + ".",
+      access: exam.isFree ? "free" : "locked",
+      status: attempts.some((a) => a.status === "submitted") ? "completed" : "not_started",
+      openAttempt: attempts.some((a) => isOpen(a.status)),
+      sections,
+    };
+  });
+}
+
+/** Submitted attempts, newest first. */
+export async function getAttempts(db: Database, userId: string): Promise<ScoredAttempt[]> {
+  return (await summaries(db, userId)).flatMap(({ id, code, title, submittedAt, result }) => {
+    if (!result || !submittedAt) return [];
+    const { mathCorrect, mathTotal, ctCorrect, ctTotal } = result;
+    const counts = { mathCorrect, mathTotal, ctCorrect, ctTotal };
+    return [{ id, mockId: code, title, date: submittedAt.toISOString().slice(0, 10), ...counts, score: scoreRaw(counts, counts) }];
+  });
+}
+
+async function topicsFrom(db: Database, userId: string): Promise<Topic[]> {
+  const sums = new Map<string, { correct: number; total: number }>();
+  for (const { result } of await summaries(db, userId)) {
+    for (const [id, t] of Object.entries((result?.perTopic ?? {}) as Record<string, { correct: number; total: number }>)) {
+      const sum = sums.get(id) ?? { correct: 0, total: 0 };
+      sums.set(id, { correct: sum.correct + t.correct, total: sum.total + t.total });
+    }
+  }
+  const names = await listTopics(db);
+  return names.flatMap(({ id, name, subjectCode }) => {
+    const sum = sums.get(id);
+    return sum ? [{ id, name, section: sectionOf(subjectCode), mastery: Math.round((sum.correct / sum.total) * 100), answered: sum.total }] : [];
+  });
+}
+
+export async function getAnalytics(db: Database, userId: string) {
+  return { attempts: await getAttempts(db, userId), topics: await topicsFrom(db, userId) };
+}
+
+/** Answer keys and explanations, only for the owner and only once submitted. */
+export async function getReview(db: Database, userId: string, attemptId: string) {
+  if (!isUuid(attemptId)) return null;
+  const attempt = (await getAttempts(db, userId)).find((a) => a.id === attemptId);
+  if (!attempt) return null;
+  const questions = (await getAttemptQuestions(db, userId, attemptId))!;
+  const keys = (await getAttemptAnswerKeys(db, userId, attemptId))!;
+  const answers = (await getAttemptAnswers(db, userId, attemptId))!;
+  const notes = await getReviewNotes(db, userId, attemptId);
+  const topics = await listTopics(db);
+  const at = (section: number, question: number) => (row: { sectionPosition: number; questionPosition: number }) =>
+    row.sectionPosition === section && row.questionPosition === question;
+  const items: ReviewItem[] = questions.map((q, i) => {
+    const here = at(q.sectionPosition, q.questionPosition);
+    const answer = answers.find(here);
+    const { stem, passage } = stemOf(q.stem);
+    return {
+      number: i + 1,
+      chosen: (q.kind === "open" ? answer?.openText : answer?.selectedLabel) ?? "",
+      question: {
+        id: q.questionVersionId,
+        section: sectionOf(q.subjectCode),
+        kind: q.kind === "mcq" ? "MCQ" : "OPEN",
+        topic: topics.find((t) => t.id === q.topicId)?.name ?? "General",
+        stem,
+        ...(passage && { stimulus: passage }),
+        options: q.options.map((o) => ({ id: o.label, text: textOf(o.body) })),
+        correct: keys.find(here)?.correctLabel ?? "",
+        explanation: textOf(notes.find(here)?.explanation),
+      },
+    };
+  });
+  return { attempt, items };
+}
