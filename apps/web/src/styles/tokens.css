@@ -1,0 +1,259 @@
+/* ==========================================================================
+ * elevate prep — Central Design Tokens (docs/design/tokens.css)
+ * Independent preparation platform for the Cardiff University Kazakhstan
+ * entrance test. Not affiliated with or endorsed by Cardiff University.
+ *
+ * Brand primitives extracted from:
+ *   - docs/design/assets/palette.jpg
+ *   - docs/design/assets/social-post-cover.png (lossless sRGB match)
+ *   - docs/design/assets/social-post-body.png  (lossless sRGB match)
+ *
+ * WCAG 2.1 contrast ratios calculated per W3C relative luminance formula:
+ *   https://www.w3.org/TR/WCAG21/#dfn-relative-luminance
+ *   https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio
+ *   https://www.w3.org/TR/WCAG21/#contrast-minimum (SC 1.4.3: 4.5:1 / 3.0:1)
+ *   https://www.w3.org/TR/WCAG21/#non-text-contrast (SC 1.4.11: 3.0:1)
+ *
+ * Anti-generic rules enforced:
+ *   1. No purple/violet hues (260deg-310deg) or multi-stop AI SaaS gradients.
+ *   2. No glassmorphism (backdrop-filter blur banned on cards/bars/panels).
+ *   3. No oversized rounded cards (container radius ceiling: 12px).
+ * ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+   * 1. Brand Primitives (palette.jpg + lossless social PNGs)
+   * WARNING: --color-brand-cornflower (1.91:1 on cream) and
+   * --color-brand-lime (1.14:1 on cream) MUST NEVER carry small text,
+   * essential icons, or standalone 1px input borders on cream or white.
+   * ------------------------------------------------------------------------ */
+  --color-brand-cornflower: #9FBAF1; /* L=0.4884 | 1.91:1 on cream (FAIL text/UI) */
+  --color-brand-cream: #FDFDF5;      /* L=0.9773 | Primary warm daylight canvas */
+  --color-brand-slate: #3D568F;      /* L=0.0963 | 7.02:1 on cream (AAA), 6.14:1 on lime (AA) */
+  --color-brand-lime: #EAF3B2;       /* L=0.8481 | 1.14:1 on cream (FAIL), 14.33:1 w/ ink-950 */
+
+  /* ------------------------------------------------------------------------
+   * 2. Extended Tonal & Neutral Ramp (hue-locked to 222deg slate & 60deg cream)
+   * ------------------------------------------------------------------------ */
+  --color-white: #FFFFFF;            /* L=1.0000 | Elevated sheet & exam stimulus paper */
+  --color-cream-50: #FDFDF5;         /* L=0.9773 | App & exam question canvas */
+  --color-cream-100: #F4F5EB;        /* L=0.9038 | Sunken rail, table header, secondary well */
+  --color-lime-150: #F4F8D6;         /* L=0.9235 | Soft mastery & highlight wash */
+  --color-lime-300: #EAF3B2;         /* L=0.8481 | Editorial banner, streak/XP slab fill */
+  --color-cornflower-100: #F1F5FD;   /* L=0.9096 | Subtle row/option hover surface */
+  --color-cornflower-150: #E6EEFC;   /* L=0.8500 | Selected answer option & active nav pill */
+  --color-cornflower-400: #9FBAF1;   /* L=0.4884 | Motif strokes, focus halo, accent rule */
+  --color-border-subtle: #D5DFEE;    /* Decorative hairline divider (pair with surface shift) */
+  --color-border-strong: #63779C;    /* L=0.1825 | 4.42:1 on cream, 4.52:1 on white (SC 1.4.11 PASS) */
+  --color-ink-600: #4A5A78;          /* L=0.1012 | 6.79:1 on cream, 5.94:1 on lime (AA muted text) */
+  --color-slate-700: #3D568F;        /* L=0.0963 | 7.02:1 on cream (AAA brand interactive) */
+  --color-slate-800: #2B3E6B;        /* L=0.0502 | 10.25:1 on cream, 5.37:1 on cornflower (AA) */
+  --color-ink-900: #1E2B4A;          /* L=0.0250 | 13.70:1 on cream (AAA UI headings) */
+  --color-ink-950: #141D33;          /* L=0.0127 | 16.39:1 on cream, 8.59:1 on cornflower (AAA ink) */
+
+  /* ------------------------------------------------------------------------
+   * 3. Semantic Surface, Text, Border & Interactive Aliases
+   * ------------------------------------------------------------------------ */
+  --surface-canvas: var(--color-cream-50);
+  --surface-paper: var(--color-white);
+  --surface-sunken: var(--color-cream-100);
+  --surface-selected: var(--color-cornflower-150);
+  --surface-hover: var(--color-cornflower-100);
+  --surface-accent-lime: var(--color-lime-300);
+  --surface-accent-slate: var(--color-slate-700);
+
+  --text-primary: var(--color-ink-950);        /* 16.39:1 on canvas */
+  --text-heading: var(--color-ink-900);        /* 13.70:1 on canvas */
+  --text-brand: var(--color-slate-700);        /* 7.02:1 on canvas */
+  --text-secondary: var(--color-ink-600);      /* 6.79:1 on canvas */
+  --text-on-slate: var(--color-cream-50);      /* 7.02:1 on #3D568F */
+  --text-lime-on-slate: var(--color-lime-300); /* 6.14:1 on #3D568F */
+  --text-on-lime: var(--color-ink-950);        /* 14.33:1 on #EAF3B2 */
+  --text-on-cornflower: var(--color-ink-950);  /* 8.59:1 on #9FBAF1 */
+
+  --border-hairline: var(--color-border-subtle);
+  --border-control: var(--color-border-strong);
+  --border-active: var(--color-slate-700);
+
+  --action-primary-bg: var(--color-slate-700);
+  --action-primary-bg-hover: var(--color-slate-800);
+  --action-primary-fg: var(--color-cream-50);
+  --action-accent-bg: var(--color-lime-300);
+  --action-accent-fg: var(--color-ink-950);
+  --action-accent-border: var(--color-slate-700);
+
+  /* ------------------------------------------------------------------------
+   * 4. Semantic Status Tokens (all FG >= 5.75:1 on status BG; borders >= 4.04:1)
+   * ------------------------------------------------------------------------ */
+  --status-success-fg: #1B6536;     /* 6.35:1 on --status-success-bg */
+  --status-success-bg: #E7F6EC;
+  --status-success-border: #3C8856; /* 4.24:1 on cream */
+
+  --status-warning-fg: #854806;     /* 6.59:1 on --status-warning-bg (Flagged / Pacing) */
+  --status-warning-bg: #FEF4E6;
+  --status-warning-border: #B56B18; /* 4.04:1 on cream */
+
+  --status-danger-fg: #B42318;      /* 5.75:1 on --status-danger-bg (<5 min / Error) */
+  --status-danger-bg: #FDECEB;
+  --status-danger-border: #C93B32;  /* 4.94:1 on cream */
+
+  --status-info-fg: #2B3E6B;        /* 8.98:1 on --status-info-bg */
+  --status-info-bg: #E6EEFC;
+  --status-info-border: #5572AD;    /* 4.67:1 on cream */
+
+  /* ------------------------------------------------------------------------
+   * 5. Typography (SIL OFL 1.1 Google Fonts, Cyrillic + Kazakh + Latin)
+   * Original fonts in social PNGs are UNVERIFIED (closest open guesses below):
+   *   - Unbounded: https://fonts.google.com/specimen/Unbounded
+   *   - Onest: https://fonts.google.com/specimen/Onest
+   *   - Golos Text: https://fonts.google.com/specimen/Golos+Text
+   *   - JetBrains Mono: https://fonts.google.com/specimen/JetBrains+Mono
+   *   - License: https://openfontlicense.org/
+   * ------------------------------------------------------------------------ */
+  --font-display: "Unbounded", "Montserrat", system-ui, -apple-system, sans-serif;
+  --font-sans: "Onest", "Golos Text", "PT Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --text-xs: 0.75rem;                                    /* 12px — metadata, kbd */
+  --text-sm: 0.875rem;                                   /* 14px — dense UI controls, tables */
+  --text-base: 1rem;                                     /* 16px — default app & form body */
+  --text-exam: 1.0625rem;                                /* 17px — long-form exam passages */
+  --text-lg: 1.125rem;                                   /* 18px — lead copy, card titles */
+  --text-xl: 1.3125rem;                                  /* 21px — H4 / panel headers */
+  --text-2xl: clamp(1.5rem, 1.35rem + 0.6vw, 1.75rem);   /* 24-28px — H3 / dashboard section */
+  --text-3xl: clamp(1.875rem, 1.6rem + 1.1vw, 2.375rem); /* 30-38px — H2 / page titles */
+  --text-4xl: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);     /* 36-52px — H1 / landing display */
+
+  --leading-display: 1.12; /* Measured 148px pitch / 100px cap in social-post-cover.png */
+  --leading-heading: 1.24;
+  --leading-snug: 1.38;
+  --leading-body: 1.55;    /* Measured 100px baseline pitch in social-post-body.png */
+  --leading-exam: 1.65;    /* Extended reading comfort for timed passages */
+
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.015em;
+  --tracking-normal: 0em;
+  --tracking-caps: 0.06em;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* ------------------------------------------------------------------------
+   * 6. Spacing Scale (4px base unit + asymmetric editorial rhythm)
+   * ------------------------------------------------------------------------ */
+  --space-0: 0px;
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px — minimum touch target gap */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-10: 2.5rem;  /* 40px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
+  --space-20: 5rem;    /* 80px */
+  --space-section: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+
+  /* ------------------------------------------------------------------------
+   * 7. Radii, Borders & Focus (sharp editorial geometry; max card radius 12px)
+   * ------------------------------------------------------------------------ */
+  --radius-none: 0px;     /* Editorial highlight slab ([ ПРОБНИКА ] in cover PNG) */
+  --radius-xs: 4px;       /* Kbd hints, question grid tiles, inline tags */
+  --radius-sm: 6px;       /* Buttons, inputs, answer choice rows */
+  --radius-md: 8px;       /* Standard cards, analytics panels, tables */
+  --radius-lg: 12px;      /* Hard ceiling for modals & featured callout panels */
+  --radius-pill: 9999px;  /* Compact status/streak pills only (never cards) */
+
+  --border-width-thin: 1px;
+  --border-width-control: 1.5px;
+  --border-width-selected: 2px;
+
+  --focus-ring-offset: 2px;
+  --focus-ring-inner: var(--color-slate-700);
+  --focus-ring-halo: var(--color-cornflower-400);
+  --focus-shadow: 0 0 0 2px var(--surface-canvas), 0 0 0 4px var(--focus-ring-inner), 0 0 0 7px rgba(159, 186, 241, 0.55);
+
+  /* ------------------------------------------------------------------------
+   * 8. Elevation (crisp slate-tinted shadows; zero glow, zero glass blur)
+   * ------------------------------------------------------------------------ */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(20, 29, 51, 0.06);
+  --shadow-sm: 0 2px 6px rgba(20, 29, 51, 0.07), 0 1px 2px rgba(20, 29, 51, 0.04);
+  --shadow-md: 0 8px 20px -4px rgba(20, 29, 51, 0.10), 0 2px 6px -1px rgba(20, 29, 51, 0.05);
+  --shadow-lg: 0 18px 36px -8px rgba(20, 29, 51, 0.16), 0 4px 10px -2px rgba(20, 29, 51, 0.06);
+
+  /* ------------------------------------------------------------------------
+   * 9. Motion Timing & Easing (compositor properties only: transform, opacity)
+   * ------------------------------------------------------------------------ */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-deliberate: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ------------------------------------------------------------------------
+   * 10. Layout Dimensions, Z-Index & Breakpoint Reference
+   * Breakpoints: sm=375px, md=768px, lg=1024px, xl=1280px, 2xl=1440px
+   * ------------------------------------------------------------------------ */
+  --size-touch-min: 2.75rem;      /* 44px — WCAG 2.5.5 target size */
+  --layout-app-header-h: 4rem;    /* 64px */
+  --layout-exam-topbar-h: 3.5rem; /* 56px */
+  --layout-exam-botbar-h: 3.75rem;/* 60px */
+  --layout-splitter-w: 0.75rem;   /* 12px draggable split-pane gutter */
+  --layout-max-reading: 65ch;     /* Optimal exam passage line measure */
+  --layout-max-app: 80rem;        /* 1280px dashboard & landing container */
+  --layout-max-admin: 90rem;      /* 1440px dense authoring studio */
+
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-popover: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+}
+
+/* Optional evening theme for Dashboard & Practice (Exam defaults to daylight) */
+[data-theme="dark"] {
+  --surface-canvas: #101729;                 /* L=0.0088 */
+  --surface-paper: #17213A;                  /* L=0.0158 */
+  --surface-sunken: #0C1220;
+  --surface-selected: #223257;
+  --surface-hover: #1C2947;
+  --text-primary: #FDFDF5;                   /* 15.62:1 on #17213A (AAA) */
+  --text-heading: #FFFFFF;
+  --text-brand: #9FBAF1;                     /* 8.19:1 on #17213A (AAA) */
+  --text-secondary: #B8C7E6;                 /* 9.39:1 on #17213A (AAA) */
+  --border-hairline: #273659;
+  --border-control: #7D95C7;                 /* >= 4.8:1 on #17213A */
+  --border-active: #9FBAF1;
+  --action-primary-bg: #9FBAF1;
+  --action-primary-bg-hover: #B8CEFA;
+  --action-primary-fg: #101729;              /* 9.15:1 on #9FBAF1 (AAA) */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-deliberate: 0ms;
+  }
+}
+
+/* ==========================================================================
+ * Decisions recommended
+ * - Lock default UI and exam surfaces to --surface-canvas (#FDFDF5) and --surface-paper (#FFFFFF); cap --color-brand-lime (#EAF3B2) to <=15% accent/callout area and 0% inside the timed exam workspace.
+ * - Enforce --color-ink-950 (#141D33) and --color-brand-slate (#3D568F) for text and --color-border-strong (#63779C) for form/option borders so every interactive boundary meets WCAG 2.1 SC 1.4.3 and SC 1.4.11.
+ * - Self-host subsetted WOFF2 files for Unbounded, Onest, and JetBrains Mono under SIL OFL 1.1 with tabular-nums enabled on timers, scores, and KZT prices.
+ *
+ * Open questions
+ * - Should the exam workspace include a user-togglable pure white (#FFFFFF) canvas override alongside default warm cream (#FDFDF5) for students accustomed to College Board Bluebook (UNVERIFIED user preference)?
+ * - Does the client hold webfont licenses and source names for the exact headline and body fonts rasterized in social-post-cover.png and social-post-body.png, or should elevate adopt Unbounded + Onest permanently (UNVERIFIED)?
+ * - Will the client provide an official vector SVG master for the elevate wing-V lockup so CSS tokens can drive logo fills directly without JPEG compression drift (UNVERIFIED)?
+ * ========================================================================== */

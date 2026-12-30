@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@elevate/database": "workspace:*",
+    "@elevate/domain": "workspace:*",
+    "@fontsource-variable/onest": "^6.0.1",
+    "@fontsource-variable/unbounded": "^6.0.1",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-start": "^1.170.3",
     "react": "^19.3.1",

@@ -10,33 +10,440 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AchievementsRouteImport } from './routes/achievements'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as HelpRouteImport } from './routes/help'
+import { Route as HistoryRouteImport } from './routes/history'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MistakesRouteImport } from './routes/mistakes'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PurchasesRouteImport } from './routes/purchases'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminExamsRouteImport } from './routes/admin.exams'
+import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminQuestionsRouteImport } from './routes/admin.questions'
+import { Route as AdminReviewRouteImport } from './routes/admin.review'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as MocksIndexRouteImport } from './routes/mocks.index'
+import { Route as PracticeIndexRouteImport } from './routes/practice.index'
+import { Route as PracticeTopicIdRouteImport } from './routes/practice.$topicId'
+import { Route as ResultsIndexRouteImport } from './routes/results.index'
+import { Route as ExamMockIdIndexRouteImport } from './routes/exam.$mockId.index'
+import { Route as ExamMockIdCompleteRouteImport } from './routes/exam.$mockId.complete'
+import { Route as MocksMockIdIndexRouteImport } from './routes/mocks.$mockId.index'
+import { Route as MocksMockIdInstructionsRouteImport } from './routes/mocks.$mockId.instructions'
+import { Route as MocksMockIdReadinessRouteImport } from './routes/mocks.$mockId.readiness'
+import { Route as ResultsAttemptIdReviewRouteImport } from './routes/results.$attemptId.review'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AchievementsRoute = AchievementsRouteImport.update({
+  id: '/achievements',
+  path: '/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsRoute = AnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MistakesRoute = MistakesRouteImport.update({
+  id: '/mistakes',
+  path: '/mistakes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PurchasesRoute = PurchasesRouteImport.update({
+  id: '/purchases',
+  path: '/purchases',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminExamsRoute = AdminExamsRouteImport.update({
+  id: '/admin/exams',
+  path: '/admin/exams',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/admin/payments',
+  path: '/admin/payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminQuestionsRoute = AdminQuestionsRouteImport.update({
+  id: '/admin/questions',
+  path: '/admin/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminReviewRoute = AdminReviewRouteImport.update({
+  id: '/admin/review',
+  path: '/admin/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MocksIndexRoute = MocksIndexRouteImport.update({
+  id: '/mocks/',
+  path: '/mocks/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeIndexRoute = PracticeIndexRouteImport.update({
+  id: '/practice/',
+  path: '/practice/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeTopicIdRoute = PracticeTopicIdRouteImport.update({
+  id: '/practice/$topicId',
+  path: '/practice/$topicId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultsIndexRoute = ResultsIndexRouteImport.update({
+  id: '/results/',
+  path: '/results/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamMockIdIndexRoute = ExamMockIdIndexRouteImport.update({
+  id: '/exam/$mockId/',
+  path: '/exam/$mockId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamMockIdCompleteRoute = ExamMockIdCompleteRouteImport.update({
+  id: '/exam/$mockId/complete',
+  path: '/exam/$mockId/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MocksMockIdIndexRoute = MocksMockIdIndexRouteImport.update({
+  id: '/mocks/$mockId/',
+  path: '/mocks/$mockId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MocksMockIdInstructionsRoute = MocksMockIdInstructionsRouteImport.update({
+  id: '/mocks/$mockId/instructions',
+  path: '/mocks/$mockId/instructions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MocksMockIdReadinessRoute = MocksMockIdReadinessRouteImport.update({
+  id: '/mocks/$mockId/readiness',
+  path: '/mocks/$mockId/readiness',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultsAttemptIdReviewRoute = ResultsAttemptIdReviewRouteImport.update({
+  id: '/results/$attemptId/review',
+  path: '/results/$attemptId/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/analytics': typeof AnalyticsRoute
+  '/checkout': typeof CheckoutRoute
+  '/dashboard': typeof DashboardRoute
+  '/help': typeof HelpRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/mistakes': typeof MistakesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/purchases': typeof PurchasesRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/admin/exams': typeof AdminExamsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/review': typeof AdminReviewRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/practice/$topicId': typeof PracticeTopicIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/mocks/': typeof MocksIndexRoute
+  '/practice/': typeof PracticeIndexRoute
+  '/results/': typeof ResultsIndexRoute
+  '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
+  '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
+  '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
+  '/results/$attemptId/review': typeof ResultsAttemptIdReviewRoute
+  '/exam/$mockId/': typeof ExamMockIdIndexRoute
+  '/mocks/$mockId/': typeof MocksMockIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/analytics': typeof AnalyticsRoute
+  '/checkout': typeof CheckoutRoute
+  '/dashboard': typeof DashboardRoute
+  '/help': typeof HelpRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/mistakes': typeof MistakesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/purchases': typeof PurchasesRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/admin/exams': typeof AdminExamsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/review': typeof AdminReviewRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/practice/$topicId': typeof PracticeTopicIdRoute
+  '/admin': typeof AdminIndexRoute
+  '/mocks': typeof MocksIndexRoute
+  '/practice': typeof PracticeIndexRoute
+  '/results': typeof ResultsIndexRoute
+  '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
+  '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
+  '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
+  '/results/$attemptId/review': typeof ResultsAttemptIdReviewRoute
+  '/exam/$mockId': typeof ExamMockIdIndexRoute
+  '/mocks/$mockId': typeof MocksMockIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/analytics': typeof AnalyticsRoute
+  '/checkout': typeof CheckoutRoute
+  '/dashboard': typeof DashboardRoute
+  '/help': typeof HelpRoute
+  '/history': typeof HistoryRoute
+  '/login': typeof LoginRoute
+  '/mistakes': typeof MistakesRoute
+  '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/purchases': typeof PurchasesRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/admin/exams': typeof AdminExamsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/review': typeof AdminReviewRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/practice/$topicId': typeof PracticeTopicIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/mocks/': typeof MocksIndexRoute
+  '/practice/': typeof PracticeIndexRoute
+  '/results/': typeof ResultsIndexRoute
+  '/exam/$mockId/complete': typeof ExamMockIdCompleteRoute
+  '/mocks/$mockId/instructions': typeof MocksMockIdInstructionsRoute
+  '/mocks/$mockId/readiness': typeof MocksMockIdReadinessRoute
+  '/results/$attemptId/review': typeof ResultsAttemptIdReviewRoute
+  '/exam/$mockId/': typeof ExamMockIdIndexRoute
+  '/mocks/$mockId/': typeof MocksMockIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/achievements'
+    | '/analytics'
+    | '/checkout'
+    | '/dashboard'
+    | '/help'
+    | '/history'
+    | '/login'
+    | '/mistakes'
+    | '/onboarding'
+    | '/pricing'
+    | '/purchases'
+    | '/register'
+    | '/reset-password'
+    | '/settings'
+    | '/verify-email'
+    | '/admin/exams'
+    | '/admin/payments'
+    | '/admin/questions'
+    | '/admin/review'
+    | '/admin/users'
+    | '/practice/$topicId'
+    | '/admin/'
+    | '/mocks/'
+    | '/practice/'
+    | '/results/'
+    | '/exam/$mockId/complete'
+    | '/mocks/$mockId/instructions'
+    | '/mocks/$mockId/readiness'
+    | '/results/$attemptId/review'
+    | '/exam/$mockId/'
+    | '/mocks/$mockId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/achievements'
+    | '/analytics'
+    | '/checkout'
+    | '/dashboard'
+    | '/help'
+    | '/history'
+    | '/login'
+    | '/mistakes'
+    | '/onboarding'
+    | '/pricing'
+    | '/purchases'
+    | '/register'
+    | '/reset-password'
+    | '/settings'
+    | '/verify-email'
+    | '/admin/exams'
+    | '/admin/payments'
+    | '/admin/questions'
+    | '/admin/review'
+    | '/admin/users'
+    | '/practice/$topicId'
+    | '/admin'
+    | '/mocks'
+    | '/practice'
+    | '/results'
+    | '/exam/$mockId/complete'
+    | '/mocks/$mockId/instructions'
+    | '/mocks/$mockId/readiness'
+    | '/results/$attemptId/review'
+    | '/exam/$mockId'
+    | '/mocks/$mockId'
+  id:
+    | '__root__'
+    | '/'
+    | '/achievements'
+    | '/analytics'
+    | '/checkout'
+    | '/dashboard'
+    | '/help'
+    | '/history'
+    | '/login'
+    | '/mistakes'
+    | '/onboarding'
+    | '/pricing'
+    | '/purchases'
+    | '/register'
+    | '/reset-password'
+    | '/settings'
+    | '/verify-email'
+    | '/admin/exams'
+    | '/admin/payments'
+    | '/admin/questions'
+    | '/admin/review'
+    | '/admin/users'
+    | '/practice/$topicId'
+    | '/admin/'
+    | '/mocks/'
+    | '/practice/'
+    | '/results/'
+    | '/exam/$mockId/complete'
+    | '/mocks/$mockId/instructions'
+    | '/mocks/$mockId/readiness'
+    | '/results/$attemptId/review'
+    | '/exam/$mockId/'
+    | '/mocks/$mockId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AchievementsRoute: typeof AchievementsRoute
+  AnalyticsRoute: typeof AnalyticsRoute
+  CheckoutRoute: typeof CheckoutRoute
+  DashboardRoute: typeof DashboardRoute
+  HelpRoute: typeof HelpRoute
+  HistoryRoute: typeof HistoryRoute
+  LoginRoute: typeof LoginRoute
+  MistakesRoute: typeof MistakesRoute
+  OnboardingRoute: typeof OnboardingRoute
+  PricingRoute: typeof PricingRoute
+  PurchasesRoute: typeof PurchasesRoute
+  RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SettingsRoute: typeof SettingsRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
+  AdminExamsRoute: typeof AdminExamsRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminQuestionsRoute: typeof AdminQuestionsRoute
+  AdminReviewRoute: typeof AdminReviewRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  PracticeTopicIdRoute: typeof PracticeTopicIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  MocksIndexRoute: typeof MocksIndexRoute
+  PracticeIndexRoute: typeof PracticeIndexRoute
+  ResultsIndexRoute: typeof ResultsIndexRoute
+  ExamMockIdCompleteRoute: typeof ExamMockIdCompleteRoute
+  MocksMockIdInstructionsRoute: typeof MocksMockIdInstructionsRoute
+  MocksMockIdReadinessRoute: typeof MocksMockIdReadinessRoute
+  ResultsAttemptIdReviewRoute: typeof ResultsAttemptIdReviewRoute
+  ExamMockIdIndexRoute: typeof ExamMockIdIndexRoute
+  MocksMockIdIndexRoute: typeof MocksMockIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +455,259 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/achievements': {
+      id: '/achievements'
+      path: '/achievements'
+      fullPath: '/achievements'
+      preLoaderRoute: typeof AchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics': {
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mistakes': {
+      id: '/mistakes'
+      path: '/mistakes'
+      fullPath: '/mistakes'
+      preLoaderRoute: typeof MistakesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/purchases': {
+      id: '/purchases'
+      path: '/purchases'
+      fullPath: '/purchases'
+      preLoaderRoute: typeof PurchasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/exams': {
+      id: '/admin/exams'
+      path: '/admin/exams'
+      fullPath: '/admin/exams'
+      preLoaderRoute: typeof AdminExamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/admin/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/questions': {
+      id: '/admin/questions'
+      path: '/admin/questions'
+      fullPath: '/admin/questions'
+      preLoaderRoute: typeof AdminQuestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/review': {
+      id: '/admin/review'
+      path: '/admin/review'
+      fullPath: '/admin/review'
+      preLoaderRoute: typeof AdminReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mocks/': {
+      id: '/mocks/'
+      path: '/mocks'
+      fullPath: '/mocks/'
+      preLoaderRoute: typeof MocksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/': {
+      id: '/practice/'
+      path: '/practice'
+      fullPath: '/practice/'
+      preLoaderRoute: typeof PracticeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/$topicId': {
+      id: '/practice/$topicId'
+      path: '/practice/$topicId'
+      fullPath: '/practice/$topicId'
+      preLoaderRoute: typeof PracticeTopicIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/results/': {
+      id: '/results/'
+      path: '/results'
+      fullPath: '/results/'
+      preLoaderRoute: typeof ResultsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exam/$mockId/': {
+      id: '/exam/$mockId/'
+      path: '/exam/$mockId'
+      fullPath: '/exam/$mockId/'
+      preLoaderRoute: typeof ExamMockIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exam/$mockId/complete': {
+      id: '/exam/$mockId/complete'
+      path: '/exam/$mockId/complete'
+      fullPath: '/exam/$mockId/complete'
+      preLoaderRoute: typeof ExamMockIdCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mocks/$mockId/': {
+      id: '/mocks/$mockId/'
+      path: '/mocks/$mockId'
+      fullPath: '/mocks/$mockId/'
+      preLoaderRoute: typeof MocksMockIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mocks/$mockId/instructions': {
+      id: '/mocks/$mockId/instructions'
+      path: '/mocks/$mockId/instructions'
+      fullPath: '/mocks/$mockId/instructions'
+      preLoaderRoute: typeof MocksMockIdInstructionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mocks/$mockId/readiness': {
+      id: '/mocks/$mockId/readiness'
+      path: '/mocks/$mockId/readiness'
+      fullPath: '/mocks/$mockId/readiness'
+      preLoaderRoute: typeof MocksMockIdReadinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/results/$attemptId/review': {
+      id: '/results/$attemptId/review'
+      path: '/results/$attemptId/review'
+      fullPath: '/results/$attemptId/review'
+      preLoaderRoute: typeof ResultsAttemptIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AchievementsRoute: AchievementsRoute,
+  AnalyticsRoute: AnalyticsRoute,
+  CheckoutRoute: CheckoutRoute,
+  DashboardRoute: DashboardRoute,
+  HelpRoute: HelpRoute,
+  HistoryRoute: HistoryRoute,
+  LoginRoute: LoginRoute,
+  MistakesRoute: MistakesRoute,
+  OnboardingRoute: OnboardingRoute,
+  PricingRoute: PricingRoute,
+  PurchasesRoute: PurchasesRoute,
+  RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SettingsRoute: SettingsRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
+  AdminExamsRoute: AdminExamsRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminQuestionsRoute: AdminQuestionsRoute,
+  AdminReviewRoute: AdminReviewRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  PracticeTopicIdRoute: PracticeTopicIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  MocksIndexRoute: MocksIndexRoute,
+  PracticeIndexRoute: PracticeIndexRoute,
+  ResultsIndexRoute: ResultsIndexRoute,
+  ExamMockIdCompleteRoute: ExamMockIdCompleteRoute,
+  MocksMockIdInstructionsRoute: MocksMockIdInstructionsRoute,
+  MocksMockIdReadinessRoute: MocksMockIdReadinessRoute,
+  ResultsAttemptIdReviewRoute: ResultsAttemptIdReviewRoute,
+  ExamMockIdIndexRoute: ExamMockIdIndexRoute,
+  MocksMockIdIndexRoute: MocksMockIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
