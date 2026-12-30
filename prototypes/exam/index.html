@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>elevate — Cardiff University Kazakhstan Mock Examination Workspace</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="elim-on">
+  <a class="skip-link" href="#workspace">Skip to active question</a>
+
+  <!-- Compact Fixed Header -->
+  <header class="bar head" role="banner">
+    <div class="bar-left">
+      <div class="brand-lockup">
+        <img class="logo" src="./assets/logo-slate.jpg" alt="elevate" width="96" height="22">
+      </div>
+      <span class="vrule" aria-hidden="true"></span>
+      <div class="sec-tabs" role="tablist" aria-label="Examination sections">
+        <button type="button" role="tab" class="sec-tab" id="tabMath" data-section="math" aria-selected="true">
+          1 · Mathematics
+        </button>
+        <button type="button" role="tab" class="sec-tab" id="tabCt" data-section="ct" aria-selected="false">
+          2 · Critical Thinking
+        </button>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="directionsBtn" aria-haspopup="dialog" aria-label="Section directions and test policy" title="Section directions and test policy">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5"></circle>
+          <path d="M10 9v5M10 6.3h.01" stroke-linecap="round"></path>
+        </svg>
+        <span class="lbl-wide">Directions</span>
+      </button>
+    </div>
+
+    <!-- Countdown Timer & Hide Toggle -->
+    <div class="timer" id="timerBox">
+      <span class="timer-read" id="timerRead" role="timer" aria-live="off" aria-atomic="true">45:00</span>
+      <span class="timer-hidden-pill" id="timerHiddenPill" hidden>
+        <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5"></circle>
+          <path d="M10 6v4.5l3 1.8" stroke-linecap="round"></path>
+        </svg>
+        Hidden
+      </span>
+      <button type="button" class="btn btn-sm" id="timerToggleBtn" aria-pressed="false" aria-label="Hide countdown timer" title="Hide or show timer (T)">
+        Hide
+      </button>
+    </div>
+
+    <!-- Workspace Tools -->
+    <div class="bar-right">
+      <button type="button" class="btn btn-sm" id="elimToggleBtn" aria-pressed="true" aria-label="Toggle answer eliminator" title="Toggle answer eliminator (E)">
+        <span class="abc-badge" aria-hidden="true">ABC</span>
+        <span class="lbl-wide">Eliminate</span>
+      </button>
+      <button type="button" class="btn btn-sm" id="notesToggleBtn" aria-pressed="false" aria-label="Toggle scratch notes" title="Toggle scratch notes (N)">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 4.5h12v11H4z" stroke-linejoin="round"></path>
+          <path d="M7 8h6M7 11.5h4" stroke-linecap="round"></path>
+        </svg>
+        <span class="lbl-wide">Notes</span>
+      </button>
+      <button type="button" class="btn btn-sm" id="displayBtn" aria-haspopup="dialog" aria-label="Display size and reduced motion" title="Text size and reduced motion">
+        <span class="aa-glyph" aria-hidden="true">Aa</span>
+        <span class="lbl-wide">Display</span>
+      </button>
+      <button type="button" class="btn btn-sm" id="helpBtn" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+        ?
+      </button>
+      <button type="button" class="btn btn-sm btn-primary" id="headerSubmitBtn" aria-haspopup="dialog" title="Review and confirm submission">
+        Submit
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Time Warning & Status Announcements -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+  <div class="sr-only" id="srAnnounce" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Main Examination Workspace -->
+  <main id="workspace" tabindex="-1"></main>
+
+  <!-- Compact Fixed Footer -->
+  <footer class="bar foot" id="examFooter" role="contentinfo">
+    <div class="bar-left foot-meta">
+      <span class="candidate">A. Saduakassov · Mock Form A</span>
+      <span class="state-pill" id="statePill" title="Local attempt snapshot status">
+        <span class="state-dot" aria-hidden="true"></span>
+        <span id="stateText">IN_PROGRESS · Saved</span>
+      </span>
+    </div>
+
+    <div>
+      <button type="button" class="nav-toggle" id="navToggleBtn" aria-haspopup="dialog" aria-expanded="false" title="Open question navigator (G)">
+        <span id="navToggleLabel">Question 1 of 6</span>
+        <span class="nav-flag-pip" id="navFlagPip" hidden aria-hidden="true"></span>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12.5L10 7.5l5 5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="bar-right">
+      <button type="button" class="btn" id="prevBtn" title="Previous question (Left Arrow)">
+        Previous
+      </button>
+      <button type="button" class="btn btn-primary" id="nextBtn" title="Next question (Right Arrow)">
+        Next
+      </button>
+    </div>
+  </footer>
+
+  <!-- Question Navigator Grid Dialog -->
+  <dialog id="navDialog" aria-labelledby="navDialogTitle">
+    <div class="dlg-head">
+      <h2 id="navDialogTitle">Section 1 · Mathematics</h2>
+      <button type="button" class="btn btn-sm btn-ghost" data-close-dialog="navDialog" aria-label="Close question navigator">
+        Close
+      </button>
+    </div>
+    <div class="dlg-body">
+      <p class="grid-summary" id="navSummary"></p>
+      <div class="grid-legend" aria-hidden="true">
+        <span><i class="lg lg-cur"></i> Current</span>
+        <span><i class="lg lg-ans"></i> Answered</span>
+        <span><i class="lg lg-un"></i> Unanswered</span>
+        <span><i class="lg lg-mark"></i> For Review</span>
+      </div>
+      <div class="cells" id="navCells" role="group" aria-label="Questions in current section"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-sm" id="goReviewBtn">Section Review Page</button>
+      <div class="dlg-foot-right">
+        <button type="button" class="btn btn-sm btn-primary" id="navSubmitBtn">Submit Exam…</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Directions & Policy Dialog -->
+  <dialog id="directionsDialog" aria-labelledby="directionsTitle">
+    <div class="dlg-head">
+      <h2 id="directionsTitle">Examination Directions &amp; Policy</h2>
+      <button type="button" class="btn btn-sm btn-ghost" data-close-dialog="directionsDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <ul class="rules-list">
+        <li><b>Calculator Policy</b><span>Calculators, external formula sheets, and external digital aids are strictly prohibited under Cardiff University Kazakhstan entrance test policy.</span></li>
+        <li><b>Scoring Rule</b><span>Each correct multiple-choice answer awards 1 mark. There is no penalty for incorrect or unanswered items.</span></li>
+        <li><b>Section Structure</b><span>Section 1: Mathematics (single-column problem layout). Section 2: Critical Thinking (adjustable reading passage split-pane + open-ended analytical prompt).</span></li>
+        <li><b>Available Tools</b><span>Mark for review, answer choice eliminator, passage text highlighting, per-question scratch notes, text scaling, and reduced motion.</span></li>
+      </ul>
+      <p class="disclaimer-note">
+        Independent preparation prototype built under the <strong>elevate</strong> brand. Not affiliated with or endorsed by Cardiff University. All questions in this prototype are original authored items.
+      </p>
+    </div>
+    <div class="dlg-foot">
+      <div class="dlg-foot-right">
+        <button type="button" class="btn btn-primary" data-close-dialog="directionsDialog">Return to Exam</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Display & Accessibility Dialog -->
+  <dialog id="displayDialog" aria-labelledby="displayTitle">
+    <div class="dlg-head">
+      <h2 id="displayTitle">Display &amp; Motion Preferences</h2>
+      <button type="button" class="btn btn-sm btn-ghost" data-close-dialog="displayDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <div class="setting-row">
+        <div>
+          <strong>Text Size</strong>
+          <div style="font-size: var(--fs-xs); color: var(--ink-soft);">Scales reading passages, equations, and choices.</div>
+        </div>
+        <div class="seg-group" role="group" aria-label="Text size">
+          <button type="button" class="btn btn-sm" data-scale="normal" aria-pressed="true">100%</button>
+          <button type="button" class="btn btn-sm" data-scale="lg" aria-pressed="false">112%</button>
+          <button type="button" class="btn btn-sm" data-scale="xl" aria-pressed="false">125%</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>Reduced Motion</strong>
+          <div style="font-size: var(--fs-xs); color: var(--ink-soft);">Disables transitions and modal entrance motion (also honours OS setting).</div>
+        </div>
+        <button type="button" class="btn btn-sm" id="motionToggleBtn" aria-pressed="false">Off</button>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <div class="dlg-foot-right">
+        <button type="button" class="btn btn-primary" data-close-dialog="displayDialog">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Keyboard Shortcuts Dialog -->
+  <dialog id="shortcutsDialog" aria-labelledby="shortcutsTitle">
+    <div class="dlg-head">
+      <h2 id="shortcutsTitle">Keyboard Shortcuts</h2>
+      <button type="button" class="btn btn-sm btn-ghost" data-close-dialog="shortcutsDialog">Close</button>
+    </div>
+    <div class="dlg-body">
+      <dl class="shortcuts">
+        <dt><kbd class="kbd">A</kbd> – <kbd class="kbd">D</kbd> or <kbd class="kbd">1</kbd> – <kbd class="kbd">4</kbd></dt>
+        <dd>Select multiple-choice option A–D</dd>
+        <dt><kbd class="kbd">Shift</kbd> + <kbd class="kbd">A</kbd> – <kbd class="kbd">D</kbd></dt>
+        <dd>Eliminate or restore option A–D</dd>
+        <dt><kbd class="kbd">←</kbd> / <kbd class="kbd">→</kbd></dt>
+        <dd>Previous / Next question (or resize split divider when focused)</dd>
+        <dt><kbd class="kbd">M</kbd></dt>
+        <dd>Mark or unmark current question for review</dd>
+        <dt><kbd class="kbd">E</kbd></dt>
+        <dd>Show or hide answer eliminator buttons</dd>
+        <dt><kbd class="kbd">T</kbd></dt>
+        <dd>Hide or show countdown timer</dd>
+        <dt><kbd class="kbd">G</kbd></dt>
+        <dd>Open question navigator grid</dd>
+        <dt><kbd class="kbd">N</kbd></dt>
+        <dd>Open per-question scratch notes</dd>
+        <dt><kbd class="kbd">?</kbd></dt>
+        <dd>Open keyboard shortcuts reference</dd>
+        <dt><kbd class="kbd">Esc</kbd></dt>
+        <dd>Close active dialog or popover</dd>
+      </dl>
+    </div>
+    <div class="dlg-foot">
+      <div class="dlg-foot-right">
+        <button type="button" class="btn btn-primary" data-close-dialog="shortcutsDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Final Submission Confirmation Dialog -->
+  <dialog id="submitDialog" aria-labelledby="submitTitle">
+    <div class="dlg-head">
+      <h2 id="submitTitle">Confirm Examination Submission</h2>
+      <button type="button" class="btn btn-sm btn-ghost" data-close-dialog="submitDialog">Cancel</button>
+    </div>
+    <div class="dlg-body" id="submitDialogBody"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close-dialog="submitDialog" id="submitCancelBtn">Return to Questions</button>
+      <div class="dlg-foot-right">
+        <button type="button" class="btn btn-primary" id="confirmSubmitBtn">Confirm &amp; Submit Exam</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script defer src="./questions.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>
