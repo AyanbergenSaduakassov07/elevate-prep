@@ -9,7 +9,7 @@ import {
   getExamAnswerKeys, getExamQuestions, getExamSnapshot, type DatabaseReader, type DatabaseTransaction,
   type ExamAnswerKey, type ExamQuestion, type ExamVersion,
 } from "./content.ts";
-import { awardXp, refreshStreak, XP } from "./learning.ts";
+import { awardXp, listCountedMocks, refreshStreak, XP } from "./learning.ts";
 import { consumeExamCredit } from "./payments.ts";
 
 export type Attempt = typeof attempts.$inferSelect;
@@ -335,7 +335,8 @@ async function finalize(
   }).where(owner(userId, attemptId));
   // Same user lock as startAttempt and practice, so streak recounts cannot miss each other.
   await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
-  await awardXp(tx, userId, "exam_submit", attemptId, XP.examSubmit);
+  const counted = (await listCountedMocks(tx, userId)).find((m) => m.attemptId === attemptId);
+  if (counted) await awardXp(tx, userId, "exam_submit", counted.templateId, XP.examSubmit);
   await refreshStreak(tx, userId);
   await tx.insert(outboxJobs).values({ attemptId, type: "attempt_scored" }).onConflictDoNothing();
   return result ?? getResult(tx, userId, attemptId);

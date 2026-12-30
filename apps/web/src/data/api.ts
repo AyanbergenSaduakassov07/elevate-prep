@@ -48,8 +48,8 @@ export const storeProfile = createServerFn({ method: "POST" })
   .handler(async ({ data }) => profile.saveProfile(getDb(), (await requireUser()).id, data));
 
 export const startExam = createServerFn({ method: "POST" })
-  .validator(z.object({ mockId: id }))
-  .handler(async ({ data }) => exam.startExam(getDb(), (await requireUser()).id, data.mockId));
+  .validator(z.object({ mockId: id, confirmSpend: z.boolean().optional() }))
+  .handler(async ({ data }) => exam.startExam(getDb(), (await requireUser()).id, data.mockId, data.confirmSpend));
 
 export const getExamState = createServerFn({ method: "POST" })
   .validator(attempt)

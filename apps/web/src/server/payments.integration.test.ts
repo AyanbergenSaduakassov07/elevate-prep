@@ -51,13 +51,18 @@ async function buy(userId: string, outcome: "paid" | "failed" = "paid") {
 }
 
 const creditsLeft = async (userId: string) => (await getPurchases(database.db, userId)).creditsLeft;
-const start = (userId: string, code: string) => startExam(database.db, userId, code);
+const start = (userId: string, code: string, confirmSpend = true) => startExam(database.db, userId, code, confirmSpend);
 
-async function sit(userId: string, code: string) {
+/** Starts, answers the first `answered` maths questions and submits. */
+async function sit(userId: string, code: string, answered = 0) {
   const started = await start(userId, code);
   if (started.kind !== "ok") throw new Error(started.kind);
   const { attemptId } = started.state;
-  await finishSection(database.db, userId, attemptId, started.lease, 1);
+  const ops = Array.from({ length: answered }, (_, i) => ({
+    opId: randomUUID(), clientSeq: i + 1, sectionPosition: 1, position: i + 1,
+    selectedLabel: "A", openText: null, flagged: false, eliminated: [],
+  }));
+  await finishSection(database.db, userId, attemptId, started.lease, 1, ops);
   await finishSection(database.db, userId, attemptId, started.lease, 2);
   return { attemptId, lease: started.lease };
 }
@@ -118,6 +123,21 @@ describe("paid mocks", () => {
     expect(starts.map((s) => s.kind)).toEqual(["ok", "ok", "ok"]);
     expect((await start(userId, "paid-a")).kind).toBe("ok");
     expect(await creditsLeft(userId)).toBe(1);
+  });
+
+  it("spends nothing until the student confirms, also after an attempt is submitted", async () => {
+    const userId = await student();
+    expect(await start(userId, "paid-a", false)).toEqual({ kind: "locked" });
+    await grant(userId, 2);
+    expect(await start(userId, "paid-a", false)).toEqual({ kind: "confirm" });
+    expect(await creditsLeft(userId)).toBe(2);
+    await sit(userId, "paid-a");
+    // A stale tab taking over asks again instead of buying a new attempt.
+    expect(await start(userId, "paid-a", false)).toEqual({ kind: "confirm" });
+    expect(await creditsLeft(userId)).toBe(1);
+    await start(userId, "paid-a");
+    expect((await start(userId, "paid-a", false)).kind).toBe("ok");
+    expect(await creditsLeft(userId)).toBe(0);
   });
 
   it("cannot overspend with concurrent starts of different mocks", async () => {
@@ -193,12 +213,24 @@ describe("practice and XP", () => {
   it("pays a submitted mock once and collects its misses", async () => {
     const userId = await student();
     await grant(userId, 1);
-    const { attemptId, lease } = await sit(userId, "paid-a");
+    const { attemptId, lease } = await sit(userId, "paid-a", 10);
     await finishSection(database.db, userId, attemptId, lease, 2);
     expect(await getTotals(database.db, userId)).toMatchObject({ xp: 100, streakDays: 1 });
     expect(await getMistakes(database.db, userId)).toHaveLength(50);
     const earned = (await getAchievements(database.db, userId)).filter((a) => a.progress >= a.target);
     expect(earned.map((a) => a.code)).toEqual(["first-mock"]);
+  });
+
+  it("gives nothing for a barely answered mock and pays each exam once", async () => {
+    const userId = await student();
+    await grant(userId, 3);
+    await sit(userId, "paid-a", 9);
+    expect(await getTotals(database.db, userId)).toMatchObject({ xp: 0, streakDays: 0 });
+    expect((await getAchievements(database.db, userId)).filter((a) => a.progress > 0)).toEqual([]);
+    await sit(userId, "paid-a", 10);
+    await sit(userId, "paid-a", 10);
+    expect(await getTotals(database.db, userId)).toMatchObject({ xp: 100, streakDays: 1 });
+    expect((await getAchievements(database.db, userId)).find((a) => a.code === "three-mocks")!.progress).toBe(2);
   });
 
   it("counts streak days in the student's time zone and ends a stale one", async () => {

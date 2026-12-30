@@ -1,6 +1,6 @@
 /** XP, streaks, achievements, practice history and mistakes, all derived from the user's own rows. */
 import {
-  getProgressTotals, listAttemptSummaries, listMistakes, listPracticeSessions, type Database,
+  getProgressTotals, listCountedMocks, listMistakes, listPracticeSessions, type Database,
 } from "@elevate/database";
 import { stemOf, textOf } from "./document.ts";
 
@@ -27,7 +27,7 @@ const ACHIEVEMENTS: readonly { code: string; title: string; detail: string; targ
 ];
 
 export async function getAchievements(db: Database, userId: string) {
-  const mocks = (await listAttemptSummaries(db, userId)).filter((a) => a.status === "submitted").length;
+  const mocks = (await listCountedMocks(db, userId)).length;
   const counts = { ...await getProgressTotals(db, userId), mocks };
   return ACHIEVEMENTS.map(({ value, ...a }) => ({ ...a, progress: Math.min(value(counts), a.target) }));
 }

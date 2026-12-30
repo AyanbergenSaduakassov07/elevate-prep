@@ -46,6 +46,15 @@ function Exam({ mockId }: { mockId: string }) {
   if (problem === "locked" || problem === "not_found") {
     return <Gate title={problem === "locked" ? "This mock is locked" : "Mock not found"}>{back}</Gate>;
   }
+  if (problem === "confirm") {
+    return (
+      <Gate title="Start a paid mock?">
+        <p className="mt-2 text-muted">Starting uses one of your paid attempts. The section clock begins at once.</p>
+        <Button className="mt-4" onClick={() => void session.open(true)}>Use one paid attempt and start</Button>
+        <div>{back}</div>
+      </Gate>
+    );
+  }
   if (problem === "lease") {
     return (
       <Gate title="Open in another tab">

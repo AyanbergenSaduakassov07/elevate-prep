@@ -76,7 +76,14 @@ test("a paid mock is blocked until the test payment, then starts and spends one 
   await open(page, "/purchases");
   await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
 
+  // Loading the URL spends nothing.
   await open(page, "/exam/paid-mock");
+  await expect(page.getByRole("button", { name: "Use one paid attempt and start" })).toBeVisible();
+  await open(page, "/purchases");
+  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
+
+  await open(page, "/exam/paid-mock");
+  await page.getByRole("button", { name: "Use one paid attempt and start" }).click();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();

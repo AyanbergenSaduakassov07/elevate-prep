@@ -12,7 +12,23 @@ import type { DatabaseReader, DatabaseTransaction } from "./content.ts";
 /** Product choice: what each action is worth. A practice question pays once, the first time it is answered right. */
 export const XP = { examSubmit: 100, practiceCorrect: 10 } as const;
 
-/** Repeating the same source awards nothing. */
+/** A submitted mock earns XP, streak days and achievements only with this many answers, or half of a shorter exam. */
+const MIN_ANSWERED = 10;
+const countedMock = sql`attempts.status = 'submitted' and (
+  select count(*) from attempt_answers aa
+  where aa.attempt_id = attempts.id and (aa.selected_label is not null or aa.open_text ~ '\\S')
+) >= (
+  select least(${MIN_ANSWERED}, ceil(count(*) / 2.0)) from exam_sections es
+  join exam_question_sets eq on eq.exam_section_id = es.id where es.exam_version_id = attempts.exam_version_id
+)`;
+
+export function listCountedMocks(db: DatabaseReader, userId: string) {
+  return db.select({ attemptId: attempts.id, templateId: examVersions.templateId }).from(attempts)
+    .innerJoin(examVersions, eq(examVersions.id, attempts.examVersionId))
+    .where(and(eq(attempts.userId, userId), countedMock));
+}
+
+/** Repeating the same source awards nothing. Exam XP is keyed by exam template, so each exam pays once. */
 export async function awardXp(
   tx: DatabaseTransaction, userId: string, sourceType: "exam_submit" | "practice_question", sourceId: string, amount: number,
 ): Promise<number> {
@@ -33,7 +49,7 @@ export async function refreshStreak(tx: DatabaseTransaction, userId: string): Pr
       select a.answered_at as at from practice_answers a
         join practice_sessions s on s.id = a.practice_session_id where s.user_id = ${userId}
       union all
-      select submitted_at from attempts where user_id = ${userId} and status = 'submitted'
+      select submitted_at from attempts where user_id = ${userId} and ${countedMock}
     ), days as (select distinct (at at time zone ${zoneOf(userId)})::date as d from activity),
     runs as (
       select count(*)::int as n, max(d) as last from (select d, d - (row_number() over (order by d))::int as g from days) r group by g

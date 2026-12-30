@@ -33,7 +33,7 @@ function write(key: string, value: unknown, store: Store = "localStorage"): bool
 export function useExam(mockId: string) {
   const [state, setState] = useState<ExamState | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [problem, setProblem] = useState<"not_found" | "locked" | "lease" | "network" | null>(null);
+  const [problem, setProblem] = useState<"not_found" | "locked" | "confirm" | "lease" | "network" | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [saved, setSaved] = useState(true);
   const [synced, setSynced] = useState(true);
@@ -131,10 +131,10 @@ export function useExam(mockId: string) {
     }
   }, [refresh, takenOver]);
 
-  const open = useCallback(async () => {
+  const open = useCallback(async (confirmSpend = false) => {
     setProblem(null);
     try {
-      const result = await startExam({ data: { mockId } });
+      const result = await startExam({ data: { mockId, confirmSpend } });
       if (result.kind !== "ok") return setProblem(result.kind);
       lease.current = result.lease;
       requeue(result.state);
