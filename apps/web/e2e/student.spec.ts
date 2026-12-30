@@ -62,6 +62,8 @@ test("register, verify, sit the mock, submit, read results and review", async ({
 
   await open(page, "/results");
   await expect(page.getByText("Latest: Fixture mock")).toBeVisible();
+  // Too few answers to count, so no XP, badge or celebration.
+  await expect(page.getByRole("status").filter({ hasText: "XP" })).toHaveCount(0);
 
   // Nothing left to prepare: the dashboard now points at the review (walkthrough bug 5).
   await open(page, "/dashboard");
@@ -130,7 +132,47 @@ test("a practice answer is saved and shows up in history and XP", async ({ page 
 
   await open(page, "/history");
   await expect(page.getByRole("region", { name: "Practice history" })).toContainText("Mixed set");
+  await open(page, "/dashboard");
+  await expect(page.getByRole("region", { name: "Level" })).toContainText("10 XP in total");
   await open(page, "/achievements");
-  await expect(page.getByRole("heading", { name: "Warming up" })).toBeVisible();
-  await expect(page.getByText("Earned")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Full paper" })).toBeVisible();
+  await expect(page.getByText("Earned", { exact: true })).toHaveCount(0);
+});
+
+test("a counted mock is celebrated once and fills the dashboard", async ({ page }) => {
+  await registerAndLogIn(page, `g-${randomUUID()}@example.test`);
+  await open(page, "/dashboard");
+  await expect(page.getByRole("region", { name: "Level" })).toContainText("Level 1");
+  await expect(page.getByRole("status")).toHaveCount(0);
+
+  await open(page, "/exam/fixture-mock");
+  await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
+  const groups = page.getByRole("radiogroup");
+  for (let i = 0; i < 10; i++) {
+    const saved = page.waitForResponse((r) => r.url().includes("_serverFn") && r.request().method() === "POST");
+    await groups.getByRole("radio").first().check({ force: true });
+    await saved;
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  // Nothing from the progress screens appears inside the exam.
+  await expect(page.locator(".celebrate, .flame, .ring-fill")).toHaveCount(0);
+  for (const name of ["Finish section", "Submit now"] as const) {
+    await page.getByRole("button", { name: /^Question \d+ of/ }).click();
+    await page.getByRole("button", { name: "Go to review page" }).click();
+    await page.getByRole("button", { name: name === "Submit now" ? "Submit exam" : name }).click();
+    await page.getByRole("dialog").getByRole("button", { name }).click();
+    if (name === "Finish section") await expect(page.getByRole("heading", { name: "Section 2: Critical Thinking" })).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { name: "exam submitted" })).toBeVisible();
+
+  await open(page, "/results");
+  const news = page.getByRole("status").filter({ hasText: "XP" });
+  await expect(news).toContainText("+100 XP");
+  await expect(news).toContainText("Level 2 reached");
+  await expect(news).toContainText("First mock unlocked");
+  await open(page, "/dashboard");
+  await expect(news).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Streak" })).toContainText("1 day");
+  await expect(page.getByRole("region", { name: "Daily goal" })).toContainText("Daily goal met");
+  await expect(page.getByRole("heading", { name: "Skill map" })).toBeVisible();
 });

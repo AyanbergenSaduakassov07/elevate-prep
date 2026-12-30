@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
 import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
+import { Celebration } from "./Celebration";
+import { ProgressPanel } from "./ProgressPanel";
+import { SkillMap } from "./SkillMap";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { nextMock, weakestTopics, type Dashboard as Data } from "../../data/student-api";
 import { ExamCountdown } from "./ExamCountdown";
@@ -56,17 +59,11 @@ export function Dashboard({ data }: { data: Data }) {
   return (
     <AppShell>
       <PageHeader title={`welcome back, ${data.firstName.toLowerCase()}`} lead="Where your preparation stands and what to do next." />
+      <Celebration game={data.game} />
       <div className="mt-6 space-y-6">
         {data.examDate && <ExamCountdown date={data.examDate} />}
         <NextStep mocks={data.mocks} latest={data.attempts[0]} />
-        <Card>
-          <CardTitle action={<Link to="/achievements" className={textLink}>Achievements</Link>}>Your activity</CardTitle>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat label="XP" value={data.totals.xp} />
-            <Stat label="Day streak" value={data.totals.streakDays} hint={`Longest: ${data.totals.longestStreakDays}`} />
-            <Stat label="Practice questions" value={data.totals.practiceAnswered} hint={`${data.totals.practiceCorrect} answered correctly`} />
-          </div>
-        </Card>
+        <ProgressPanel game={data.game} />
         <div className="grid gap-6 xl:grid-cols-[3fr_2fr] xl:items-start">
           <div className="min-w-0 space-y-6">
             <Results attempts={data.attempts} />
@@ -85,6 +82,7 @@ export function Dashboard({ data }: { data: Data }) {
             )}
           </Card>
         </div>
+        <SkillMap skills={data.skills} />
       </div>
     </AppShell>
   );

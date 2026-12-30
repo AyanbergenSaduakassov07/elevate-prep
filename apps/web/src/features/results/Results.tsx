@@ -4,6 +4,7 @@ import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Ta
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { MockActionList } from "../mocks/AttemptActions";
 import type { ScoredAttempt } from "./data";
+import { Celebration } from "../progress/Celebration";
 
 const route = getRouteApi("/results/");
 const pct = (n: number) => `${Math.round(n)}%`;
@@ -16,6 +17,7 @@ export function Results() {
       <PageHeader title="Results" lead="Unofficial practice performance. These are raw scores, not a prediction of an official result." />
       {latest ? (
         <div className="grid gap-6">
+          <Celebration />
           <Latest attempt={latest} previous={previous} />
           <MockActionList mocks={mocks} />
           <section aria-labelledby="all-attempts" className="min-w-0">

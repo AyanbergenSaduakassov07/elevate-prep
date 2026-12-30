@@ -2,7 +2,8 @@
 import type { ExamDate } from "./exam-date";
 import type { Question, SectionId } from "./questions";
 import type { AttemptRecord, Mock, ScoredAttempt, Topic } from "./types";
-import type { PracticeHistory, Totals } from "../server/progress";
+import type { Game, PracticeHistory, Totals } from "../server/progress";
+import type { Skill } from "../server/results";
 
 export type { Mock, Question, SectionId, Topic };
 
@@ -14,6 +15,8 @@ export interface Dashboard {
   readonly mocks: readonly Mock[];
   readonly totals: Totals;
   readonly examDate: ExamDate | null;
+  readonly game: Game;
+  readonly skills: readonly Skill[];
 }
 
 export const weakestTopics = (topics: readonly Topic[], count = 3) => topics.toSorted((a, b) => a.mastery - b.mastery).slice(0, count);
