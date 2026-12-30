@@ -4,7 +4,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { TIME_ZONES } from "../features/account/data";
-import { BANK } from "../server/demo-bank";
 import * as exam from "../server/exam";
 import * as practice from "../server/practice";
 import * as profile from "../server/profile";
@@ -105,13 +104,3 @@ export const checkPractice = createServerFn({ method: "POST" })
     await requireUser();
     return found(practice.checkPractice(data.questionId, data.chosen));
   });
-
-export const getAdminQuestions = createServerFn({ method: "GET" }).handler(async () => {
-  await requireUser("staff");
-  return BANK;
-});
-
-export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireUser("staff");
-  return { questions: BANK, isAdmin: user.role === "admin" };
-});

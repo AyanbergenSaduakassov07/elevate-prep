@@ -28,9 +28,19 @@ pnpm import:mock /absolute/path/to/mock.json        # elevate-content/1 file (or
 pnpm dev                                            # http://localhost:3000
 ```
 
-No email is sent: verification and reset links are printed in the server log. After registering, give a staff
-role with `docker compose -f infrastructure/docker-compose.yml exec postgres psql -U elevate -d elevate_prep -c
-"update \"user\" set role = 'admin' where email = 'you@example.com'"` (`content_admin` for content screens only).
+No email is sent: verification and reset links are printed in the server log.
+
+### Staff accounts
+
+Register the account in the app, then run on the server (reads `DATABASE_URL` from `.env`):
+
+```sh
+pnpm make:admin you@example.com                    # everything, including users and payments
+pnpm make:admin editor@example.com content_admin   # content screens only
+pnpm make:admin you@example.com student            # take the role away
+```
+
+The change is recorded in `audit_logs`.
 
 Private material belongs outside the repository; `content/private/` is ignored.
 
@@ -50,4 +60,5 @@ pnpm start           # production build on port 4173; needs BETTER_AUTH_URL to m
 ```
 
 Not built yet: paid checkout, real email, a sweeper for abandoned attempts (they are scored the next time their
-owner opens the app), saved practice results, mistake review, achievements and order history (empty states), and admin editing (sample data).
+owner opens the app), saved practice results, mistake review, achievements and order history (empty states), and, in the admin
+area, image upload, exam unpublishing, role changes and account suspension.

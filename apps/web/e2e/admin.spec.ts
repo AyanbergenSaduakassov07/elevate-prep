@@ -1,0 +1,83 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createDatabaseConnection, setUserRole } from "@elevate/database";
+import { expect, test, type Request } from "@playwright/test";
+import { open, registerAndLogIn } from "./helpers.ts";
+
+async function promote(email: string) {
+  const database = createDatabaseConnection({ DATABASE_URL: readFileSync(process.env.E2E_DATABASE_FILE!, "utf8") });
+  try {
+    expect(await setUserRole(database.db, email, "admin")).toBe(true);
+  } finally {
+    await database.close();
+  }
+}
+
+test("a student is refused; an admin edits, publishes, builds an exam and grants access", async ({ page, browser }) => {
+  const studentEmail = `s-${randomUUID()}@example.test`;
+  const student = await (await browser.newContext()).newPage();
+  await registerAndLogIn(student, studentEmail);
+  for (const path of ["/admin", "/admin/questions", "/admin/review", "/admin/exams", "/admin/users", "/admin/payments"]) {
+    await open(student, path);
+    await expect(student.getByText("You do not have access to this page")).toBeVisible();
+  }
+
+  const adminEmail = `admin-${randomUUID()}@example.test`;
+  await registerAndLogIn(page, adminEmail);
+  await promote(adminEmail);
+  const calls = new Map<string, Request>();
+  page.on("request", (r) => { if (r.url().includes("/_serverFn/")) calls.set(new URL(r.url()).pathname, r); });
+  const nav = async (name: string) => {
+    await page.getByRole("navigation", { name: "Administration" }).getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name === "Overview" ? "Admin overview" : name);
+    await page.waitForLoadState("networkidle");
+  };
+
+  await open(page, "/admin");
+  await nav("Question bank");
+  const stem = `Edited in the browser ${randomUUID()}`;
+  await page.getByRole("button", { name: /^Edit: / }).first().click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Question", exact: true }).fill(stem);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved as a draft");
+  await expect(page.getByRole("row").filter({ hasText: stem })).toContainText("Draft");
+
+  await nav("Content review");
+  const card = page.getByRole("article").filter({ hasText: stem });
+  await card.getByRole("button", { name: "Submit for review" }).click();
+  await card.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Question published.")).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  await nav("Exam builder");
+  await page.getByRole("group", { name: "Mathematics questions" }).getByRole("checkbox").first().check();
+  await page.getByRole("group", { name: "Critical Thinking questions" }).getByRole("checkbox").first().check();
+  await page.getByLabel("Exam title").fill("Browser mock");
+  await page.getByRole("button", { name: "Publish exam" }).click();
+  await expect(page.getByRole("status")).toContainText('Published "Browser mock"');
+  await expect(page.getByRole("row").filter({ hasText: "browser-mock" })).toContainText("Paid");
+
+  await nav("Users");
+  await page.getByRole("button", { name: `Manage ${studentEmail}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Grant access" }).click();
+  await expect(dialog.getByText("A reason is required.")).toBeVisible();
+  await dialog.getByLabel("Reason").fill("Paid at the desk");
+  await dialog.getByRole("button", { name: "Grant access" }).click();
+  await expect(dialog.getByText("Any paid mock: 0 of 1 used (Paid at the desk)")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await nav("Payments");
+  await expect(page.getByText("No orders yet")).toBeVisible();
+  await nav("Overview");
+
+  // Every server function the admin screens called, replayed with the student's own session.
+  // Nine admin functions and the route guard.
+  expect(calls.size).toBeGreaterThanOrEqual(10);
+  for (const call of calls.values()) {
+    const { cookie: _, "content-length": __, ...headers } = await call.allHeaders();
+    const response = await student.context().request.fetch(call.url(), { method: call.method(), headers, data: call.postData() ?? undefined });
+    expect(response.status(), `${call.method()} ${call.url()}`).toBe(403);
+    expect(await response.text()).toContain("Forbidden");
+  }
+});

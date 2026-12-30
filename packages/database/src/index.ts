@@ -21,3 +21,6 @@ export { migrateDatabase } from "./migrate.ts";
 export { importMock, type MockInput } from "./import-mock.ts";
 export * from "./repositories/payments.ts";
 export * from "./repositories/rate-limit.ts";
+export type { Actor } from "./repositories/audit.ts";
+export * from "./repositories/admin-content.ts";
+export * from "./repositories/admin-people.ts";

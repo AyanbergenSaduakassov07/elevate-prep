@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminShell } from "../components/shells";
 import { Payments } from "../features/admin/Payments";
-import { getPayments } from "../features/admin/data";
+import { getAdminPayments } from "../data/admin-api";
 import { routeStates } from "../features/results/states";
 
 export const Route = createFileRoute("/admin/payments")({
   component: Payments,
-  loader: () => getPayments(),
+  loader: () => getAdminPayments(),
   ...routeStates(AdminShell),
 });
