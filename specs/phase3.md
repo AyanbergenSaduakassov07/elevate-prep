@@ -21,3 +21,11 @@ MAIL_LOG_FILE in .env points into another session's temp folder; move it somewhe
 
 ## User request: retake the mock any time
 Students can restart or retake the mock whenever they want, from the dashboard, mock catalog, mock detail, results and history. Clear buttons ("Start", "Resume", "Retake", "Restart"), with a confirmation dialog for restarting an unfinished attempt (say what is discarded), pressed/loading states and tasteful animations with reduced motion. Every attempt is kept in history; restart closes the old attempt server-side (never deletes it); no double-start on double click; XP cannot be farmed by retaking. Cover with tests and Playwright.
+
+## User request: exam onboarding, exam date, countdown
+- After registration, onboarding first introduces the Cardiff University Kazakhstan entrance test (format, sections, timing, marking, rules; facts from the official policy only, no invented claims), then the student chooses their exam date: 6 February 2027 or 13 February 2027. Required, saved server-side, changeable later in the profile. Existing accounts without a date are asked once.
+- Countdown to the chosen date (days, hours, minutes, seconds) on the dashboard and other useful places, never inside exam mode. Time zone Asia/Almaty. No official start time is known: count to the start of the exam date and record that as an open question. Handle "exam is today" and "date has passed". Respect reduced motion; do not announce every tick to screen readers.
+- Tests and a Playwright check at 1440px and 390px.
+
+## User request: run the full swarm (Claude only)
+Split the open items into parallel lanes, one Claude worker per git worktree with its own files: (a) onboarding, exam date and countdown; (b) retake/restart; (c) gamification animations; (d) Kaspi flow; (e) demo-data removal and walkthrough bugs; (f) production readiness. You coordinate and merge one lane at a time, rerun typecheck, tests, build and e2e, and have a different agent review each lane. Do (e) before lanes that touch the same screens. Watch the 5-hour quota: checkpoint before it runs out.
