@@ -56,11 +56,21 @@ export const mockInput = z.object({
 export const archiveInput = z.object({ versionId: z.uuid() });
 
 export const grantInput = z.object({
+  requestId: z.uuid(),
   userId: z.uuid(),
   examTemplateId: z.uuid().nullable(),
   credits: z.number("Enter a number.").int("Enter a whole number.").min(1, "At least 1.").max(100, "At most 100."),
   reason: z.string().trim().min(1, "A reason is required.").max(500),
 });
+
+const reason = z.string().trim().min(1, "A reason is required.").max(500);
+export const revokeInput = z.object({ entitlementId: z.uuid(), reason });
+
+export const ROLES = ["student", "content_admin", "admin"] as const;
+export const ORDER_STATUSES = ["pending", "paid", "failed", "cancelled", "refunded"] as const;
+const search = z.string().trim().max(200).optional().catch(undefined);
+export const userFilter = z.object({ search, role: z.enum(ROLES).optional().catch(undefined) });
+export const orderFilter = z.object({ search, status: z.enum(ORDER_STATUSES).optional().catch(undefined) });
 
 /** Selected question counts against the paper structure in the exam spec. */
 export function paperCheck(selected: readonly { section: SectionId; kind: "MCQ" | "OPEN" }[]) {

@@ -1,7 +1,7 @@
 /** Read side: catalog, history, results, review and analytics for one user. */
 import {
   getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, hasExamCredit, listAttemptSummaries,
-  listPublishedExams, listTopics, type Database,
+  listExamVersions, listPublishedExams, listTopics, type Database,
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
 import type { ReviewItem } from "../features/results/data.ts";
@@ -26,7 +26,11 @@ const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? 
 
 export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
   const mine = await summaries(db, userId);
-  const mocks = await Promise.all((await listPublishedExams(db)).map(async (exam) => {
+  const live = await listPublishedExams(db);
+  // Newest attempt first, so one version per code.
+  const archived = new Map(mine.filter((a) => isOpen(a.status) && !live.some((e) => e.code === a.code)).reverse().map((a) => [a.code, a.versionId]));
+  const exams = archived.size ? [...live, ...await listExamVersions(db, [...archived.values()])] : live;
+  const mocks = await Promise.all(exams.map(async (exam) => {
     const attempts = mine.filter((a) => a.code === exam.code);
     const openAttempt = attempts.some((a) => isOpen(a.status));
     const included = !exam.isFree && (openAttempt || await hasExamCredit(db, userId, exam.templateId));

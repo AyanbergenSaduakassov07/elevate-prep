@@ -75,6 +75,9 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await expect(page.getByRole("row").filter({ hasText: "browser-mock" })).toContainText("Archived");
 
   await nav("Users");
+  await page.getByLabel("Search by name or email").fill(studentEmail);
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("1 user", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: `Manage ${studentEmail}` }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Grant access" }).click();
@@ -82,6 +85,10 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await dialog.getByLabel("Reason").fill("Paid at the desk");
   await dialog.getByRole("button", { name: "Grant access" }).click();
   await expect(dialog.getByText("Any paid mock: 0 of 1 used (Paid at the desk)")).toBeVisible();
+  await dialog.getByRole("button", { name: "Revoke" }).click();
+  await dialog.getByLabel("Reason for revoking").fill("Granted by mistake");
+  await dialog.getByRole("button", { name: "Confirm revoke" }).click();
+  await expect(dialog.getByText("(Paid at the desk) (revoked)")).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
 
   await nav("Payments");
@@ -89,8 +96,8 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await nav("Overview");
 
   // Every server function the admin screens called, replayed with the student's own session.
-  // Ten admin functions and the route guard.
-  expect(calls.size).toBeGreaterThanOrEqual(11);
+  // Eleven admin functions and the route guard.
+  expect(calls.size).toBeGreaterThanOrEqual(12);
   for (const call of calls.values()) {
     const { cookie: _, "content-length": __, ...headers } = await call.allHeaders();
     const response = await student.context().request.fetch(call.url(), { method: call.method(), headers, data: call.postData() ?? undefined });

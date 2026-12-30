@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import { RETIRED_DEMO_CODES } from "../retired.ts";
 import {
   examQuestionSets, examSections, examTemplates, examVersions, questionVersions, subjects, topics,
@@ -15,7 +15,16 @@ export interface PublishedExam {
   sections: { position: number; subjectCode: string; title: string; durationSeconds: number; questions: number }[];
 }
 
-export async function listPublishedExams(db: DatabaseReader, code?: string): Promise<PublishedExam[]> {
+export function listPublishedExams(db: DatabaseReader, code?: string) {
+  return listExamsWhere(db, and(eq(examVersions.status, "published"), code === undefined ? undefined : eq(examTemplates.code, code)));
+}
+
+/** These versions whatever their status: an archived exam stays reachable while an attempt at it is open. */
+export function listExamVersions(db: DatabaseReader, versionIds: string[]) {
+  return listExamsWhere(db, inArray(examVersions.id, versionIds));
+}
+
+async function listExamsWhere(db: DatabaseReader, condition: SQL | undefined): Promise<PublishedExam[]> {
   const rows = await db.select({
     code: examTemplates.code, title: examTemplates.title, isFree: examTemplates.isFree, templateId: examTemplates.id, versionId: examVersions.id,
     position: examSections.position, subjectCode: subjects.code, sectionTitle: examSections.title,
@@ -26,10 +35,7 @@ export async function listPublishedExams(db: DatabaseReader, code?: string): Pro
     .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
     .innerJoin(subjects, eq(subjects.id, examSections.subjectId))
     .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
-    .where(and(
-      eq(examVersions.status, "published"), eq(examTemplates.mode, "cardiff_mock"), notInArray(examTemplates.code, RETIRED_DEMO_CODES),
-      code === undefined ? undefined : eq(examTemplates.code, code),
-    ))
+    .where(and(condition, eq(examTemplates.mode, "cardiff_mock"), notInArray(examTemplates.code, RETIRED_DEMO_CODES)))
     .groupBy(examTemplates.id, examVersions.id, examSections.id, subjects.id)
     .orderBy(asc(examTemplates.title), asc(examTemplates.id), asc(examSections.position));
   const exams = new Map<string, PublishedExam>();
@@ -44,7 +50,7 @@ export async function listPublishedExams(db: DatabaseReader, code?: string): Pro
 /** Every attempt of one user, newest first, with its exam and (once submitted) its result. */
 export function listAttemptSummaries(db: DatabaseReader, userId: string) {
   return db.select({
-    id: attempts.id, code: examTemplates.code, title: examTemplates.title, status: attempts.status,
+    id: attempts.id, versionId: attempts.examVersionId, code: examTemplates.code, title: examTemplates.title, status: attempts.status,
     startedAt: attempts.startedAt, submittedAt: attempts.submittedAt, result: results,
   }).from(attempts)
     .innerJoin(examVersions, eq(examVersions.id, attempts.examVersionId))
