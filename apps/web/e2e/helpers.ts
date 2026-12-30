@@ -36,5 +36,11 @@ export async function registerAndLogIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByText("You are logged in.")).toBeVisible();
+  // A new account has no exam date, so the dashboard sends it to onboarding.
+  await expect(page).toHaveURL(/\/onboarding/);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Choose my exam date" }).click();
+  await page.getByLabel("6 February 2027").check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
 }

@@ -1,9 +1,12 @@
 /** Server functions: the only route from a screen to the services. Each one authenticates first. */
 import { getDb } from "@elevate/database";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeaders } from "@tanstack/react-start/server";
 import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
+import { EXAM_DATES } from "./exam-date";
 import { TIME_ZONES } from "../features/account/data";
+import { getAuth } from "../server/auth";
 import * as exam from "../server/exam";
 import * as payments from "../server/payments";
 import * as practice from "../server/practice";
@@ -39,12 +42,20 @@ export const getMe = createServerFn({ method: "GET" }).handler(async () => {
 
 export const getSettings = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireUser();
-  return { fullName: user.name, email: user.email, city: "", ...await profile.getProfile(getDb(), user.id) };
+  return { fullName: user.name, email: user.email, ...await profile.getProfile(getDb(), user.id) };
 });
 
 export const storeProfile = createServerFn({ method: "POST" })
   .validator(z.object({ displayName: z.string().trim().min(1).max(100), timeZone: z.enum(TIME_ZONES) }))
   .handler(async ({ data }) => profile.saveProfile(getDb(), (await requireUser()).id, data));
+
+export const storeExamDate = createServerFn({ method: "POST" })
+  .validator(z.enum(EXAM_DATES))
+  .handler(async ({ data }) => profile.saveExamDate(getDb(), await requireUser(), data));
+
+export const removeAccount = createServerFn({ method: "POST" })
+  .validator(z.strictObject({ password: z.string().min(1).max(200) }))
+  .handler(async ({ data }) => profile.deleteAccount(getAuth(), getDb(), getRequestHeaders(), data.password));
 
 export const startExam = createServerFn({ method: "POST" })
   .validator(z.object({ mockId: id, confirmSpend: z.boolean().optional() }))
@@ -84,6 +95,9 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   return {
     firstName: user.name.split(" ")[0] ?? user.name, attempts, topics,
     mocks: await results.getMocks(db, user.id), totals: await progress.getTotals(db, user.id),
+    examDate: (await profile.getProfile(db, user.id)).examDate,
+    // Staff accounts are not candidates, so they are never asked for a date.
+    isCandidate: user.role === "student",
   };
 });
 

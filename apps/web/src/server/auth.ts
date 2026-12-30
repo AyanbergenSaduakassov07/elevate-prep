@@ -11,7 +11,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { PASSWORD_MAX, PASSWORD_MIN } from "../features/auth/validation.ts";
 import { parseEnv, type AppEnv } from "./env.ts";
 
-export type Mail = (kind: "verify" | "reset", to: string, url: string) => Promise<void>;
+export type Mail = (kind: "verify" | "reset" | "change", to: string, url: string) => Promise<void>;
 
 /** Development sender: no email leaves the machine. */
 export const logMail = (env: AppEnv): Mail => async (kind, to, url) => {
@@ -19,7 +19,7 @@ export const logMail = (env: AppEnv): Mail => async (kind, to, url) => {
   if (env.MAIL_LOG_FILE) await appendFile(env.MAIL_LOG_FILE, `${JSON.stringify({ kind, to, url })}\n`);
 };
 
-const IP_PATHS = ["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email"];
+const IP_PATHS = ["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email", "/change-email"];
 /** Per account, whatever address the requests come from. */
 const EMAIL_LIMITS: Record<string, { max: number; seconds: number }> = {
   "/sign-in/email": { max: 10, seconds: 900 },
@@ -71,6 +71,10 @@ export function createAuth(db: Database, env: AppEnv, mail: Mail = logMail(env))
     advanced: { database: { generateId: "uuid" }, ipAddress: ipOptions(env) },
     rateLimit: rateLimitOptions(env),
     disabledPaths: ADMIN_PATHS,
+    user: {
+      // The current address approves first; only then does the new one get its verification link.
+      changeEmail: { enabled: true, sendChangeEmailConfirmation: ({ user: from, url }) => mail("change", from.email, url) },
+    },
     hooks: { before: limitByEmail(db) },
     emailAndPassword: {
       enabled: true,

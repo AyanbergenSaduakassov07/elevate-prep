@@ -13,7 +13,7 @@ describe("student helpers", () => {
   it("never suggests the demo fixture unless it is already running", () => {
     const demo = mock("demo", { demo: true });
     expect(nextMock([demo])).toBeUndefined();
-    expect(nextMock([demo, mock("real", { status: "completed" })])?.id).toBe("real");
+    expect(nextMock([demo, mock("real")])?.id).toBe("real");
     expect(nextMock([mock("demo", { demo: true, openAttempt: true })])?.id).toBe("demo");
   });
   it("suggests a running mock, then an unfinished one, never a locked one", () => {
@@ -21,6 +21,9 @@ describe("student helpers", () => {
     const locked = mock("locked", { access: "locked" });
     expect(nextMock([done, locked, mock("new")])?.id).toBe("new");
     expect(nextMock([mock("new"), mock("running", { openAttempt: true })])?.id).toBe("running");
-    expect(nextMock([locked, done])?.id).toBe("done");
+  });
+  // Walkthrough bug 5: the dashboard kept saying "prepare" a mock that was already finished.
+  it("suggests no mock to prepare once every open one is finished", () => {
+    expect(nextMock([mock("done", { status: "completed" }), mock("locked", { access: "locked" })])).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ import type { TIME_ZONES } from "../account/data";
 export const AUTH_READY: boolean = true;
 export const VERIFY_CALLBACK = "/verify-email?verified=true";
 export const RESET_REDIRECT = "/reset-password";
+export const CHANGE_CALLBACK = "/verify-email?changed=true";
 
 export const AUTH_MESSAGES = {
   unavailable: "That did not work. Check the details and try again.",
@@ -20,9 +21,7 @@ export type AuthResult = { ok: true } | { ok: false; code: keyof typeof AUTH_MES
 
 export interface Profile {
   preferredName: string;
-  city: string;
   timeZone: string;
-  focus: string;
 }
 
 export interface AuthClient {
@@ -33,6 +32,7 @@ export interface AuthClient {
   resetPassword(input: { token: string; newPassword: string }): Promise<AuthResult>;
   sendVerification(input: { email: string }): Promise<AuthResult>;
   saveProfile(input: Profile): Promise<AuthResult>;
+  changeEmail(input: { newEmail: string }): Promise<AuthResult>;
 }
 
 const client = createAuthClient();
@@ -60,7 +60,7 @@ export const auth: AuthClient = {
   requestPasswordReset: async ({ email }) => toResult(await client.requestPasswordReset({ email, redirectTo: RESET_REDIRECT })),
   resetPassword: async (input) => toResult(await client.resetPassword(input)),
   sendVerification: async ({ email }) => toResult(await client.sendVerificationEmail({ email, callbackURL: VERIFY_CALLBACK })),
-  // shortcut: city and study focus are not stored: the schema has no column for them.
+  changeEmail: async ({ newEmail }) => toResult(await client.changeEmail({ newEmail, callbackURL: CHANGE_CALLBACK })),
   saveProfile: async ({ preferredName, timeZone }) => {
     const renamed = toResult(await client.updateUser({ name: preferredName }));
     if (renamed.ok) await storeProfile({ data: { displayName: preferredName, timeZone: timeZone as (typeof TIME_ZONES)[number] } });

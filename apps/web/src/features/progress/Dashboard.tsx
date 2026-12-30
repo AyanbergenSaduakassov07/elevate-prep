@@ -3,24 +3,29 @@ import { AppShell } from "../../components/shells";
 import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { nextMock, weakestTopics, type Dashboard as Data } from "../../data/student-api";
+import { ExamCountdown } from "./ExamCountdown";
 
 const [MATH, CT] = EXAM_SPEC.sections;
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const formatDay = (iso: string) => day.format(new Date(iso));
 const textLink = "inline-flex min-h-11 items-center text-sm font-semibold text-slate underline";
 
-function NextStep({ mocks }: { mocks: Data["mocks"] }) {
+function NextStep({ mocks, latest }: { mocks: Data["mocks"]; latest: Data["attempts"][number] | undefined }) {
   const mock = nextMock(mocks);
+  const title = mock ? mock.title : latest ? "Review your answers" : "Browse mock exams";
+  const summary = mock ? mock.summary : latest && `You finished ${latest.title}. See what went wrong while it is fresh.`;
   return (
     <section aria-labelledby="next-step" className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] bg-lime px-5 py-6 text-ink sm:px-8">
       <div>
         <p className="text-xs font-bold tracking-widest uppercase">Next step</p>
-        <h2 id="next-step" className="mt-1 text-xl">{mock ? mock.title : "Browse mock exams"}</h2>
-        {mock && <p className="mt-1 max-w-lg text-sm">{mock.summary}</p>}
+        <h2 id="next-step" className="mt-1 text-xl">{title}</h2>
+        {summary && <p className="mt-1 max-w-lg text-sm">{summary}</p>}
       </div>
       {mock
-        ? <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }}>Prepare this mock</LinkButton>
-        : <LinkButton to="/mocks">Open mock exams</LinkButton>}
+        ? <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }}>{mock.openAttempt ? "Resume this mock" : "Prepare this mock"}</LinkButton>
+        : latest
+          ? <LinkButton to="/results/$attemptId/review" params={{ attemptId: latest.id }}>Review questions</LinkButton>
+          : <LinkButton to="/mocks">Open mock exams</LinkButton>}
     </section>
   );
 }
@@ -53,7 +58,8 @@ export function Dashboard({ data }: { data: Data }) {
     <AppShell>
       <PageHeader title={`welcome back, ${data.firstName.toLowerCase()}`} lead="Where your preparation stands and what to do next." />
       <div className="mt-6 space-y-6">
-        <NextStep mocks={data.mocks} />
+        {data.examDate && <ExamCountdown date={data.examDate} />}
+        <NextStep mocks={data.mocks} latest={data.attempts[0]} />
         <Card>
           <CardTitle action={<Link to="/achievements" className={textLink}>Achievements</Link>}>Your activity</CardTitle>
           <div className="grid gap-4 sm:grid-cols-3">
