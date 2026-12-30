@@ -13,3 +13,8 @@ Read your handoff first. Keep your own context small: delegate to subagents, Cod
 - Exactly one mock test: the client's December 2026 mock. Create no other mocks or questions. Remove the fictional demo exam, seed questions from the product, and every sample or demo data in the UI; empty states where there is no data yet.
 - Production-ready: env validation, production build and start verified, error pages, security headers, rate limits, deployment notes. List what still needs real credentials (payments, email, hosting).
 - Full audit and polish, checked with Playwright end to end at 1440px and 390px. Fix what you find and repeat.
+
+## Bugs found in a live walkthrough (fix all, then re-test)
+Demo data still shown: /practice and sessions (invented questions); all six admin screens (invented questions, queue, users, orders; real mock and accounts missing); pricing/checkout placeholders, "Starter practice set".
+1. Admin overview banner claims no sign-in or server checks (stale). 2. "Active accounts" counts invented users. 3. Login does not redirect on success. 4. Exam refresh returns to question 1. 5. Dashboard "Next step" still says prepare the mock after finishing it. 6. Analytics puts all 33 CT questions under "General". 7. Review is 64 cards on one very long page without jump navigation; check explanations show. 8. /admin as student logs a route error. 9. Several screens have the bare title "elevate prep". 10. Empty or unfinished: achievements, mistakes, purchases, practice results, account deletion, email change.
+MAIL_LOG_FILE in .env points into another session's temp folder; move it somewhere stable.
