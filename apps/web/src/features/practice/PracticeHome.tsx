@@ -1,9 +1,9 @@
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, EmptyState, LinkButton, PageHeader, SampleNote } from "../../components/ui";
+import { Card, CardTitle, EmptyState, LinkButton, PageHeader } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import type { PracticeOverview } from "../../data/student-api";
 
-const questions = (n: number) => `${n} demo ${n === 1 ? "question" : "questions"}`;
+const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
 
 function Start({ id, name, count }: { id: string; name: string; count: number }) {
   if (count === 0) return <span className="text-sm text-muted">No questions yet</span>;
@@ -14,9 +14,12 @@ export function PracticeHome({ data }: { data: PracticeOverview }) {
   return (
     <AppShell>
       <PageHeader title="practice" lead="Short, untimed sets with an explanation after every answer." actions={<LinkButton to="/mistakes" variant="secondary">Review mistakes</LinkButton>} />
-      <SampleNote>Demonstration questions, not exam material.</SampleNote>
       {data.topics.length === 0 ? (
-        <div className="mt-6"><EmptyState title="No topics yet">Practice topics appear here once they are published.</EmptyState></div>
+        <div className="mt-6">
+          <EmptyState title="No practice questions yet" action={<LinkButton to="/mocks" variant="secondary">Go to the mock exam</LinkButton>}>
+            The mock’s questions are not used for practice, so its answers stay hidden until you submit it. Questions you miss are kept under mistakes.
+          </EmptyState>
+        </div>
       ) : (
         <div className="mt-6 grid gap-6 xl:grid-cols-2 xl:items-start">
           {EXAM_SPEC.sections.map((section) => (

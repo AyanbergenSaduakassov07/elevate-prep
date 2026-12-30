@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock, schema, seedPractice, seedProducts } from "@elevate/database";
+import { importMock, retireDemoContent, schema, seedProducts } from "@elevate/database";
+import { seedPractice } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, fixtureMock } from "../../test/support";
 import { finishSection, startExam } from "./exam";
@@ -247,5 +248,26 @@ describe("practice and XP", () => {
     await move(5);
     await database.pool.query("update streaks set last_active_date = last_active_date - 5 where user_id = $1", [userId]);
     expect(await getTotals(database.db, userId)).toMatchObject({ streakDays: 0, longestStreakDays: 2 });
+  });
+});
+
+// Last: it retires the practice fixture the tests above rely on.
+describe("practice without demo content", () => {
+  it("never offers a mock's questions or keys, before or after the fixtures are retired", async () => {
+    const userId = await student();
+    const [mockQuestion] = (await database.pool.query(`
+      select q.question_version_id as id from exam_question_sets q
+      join exam_sections s on s.id = q.exam_section_id join exam_versions v on v.id = s.exam_version_id
+      join exam_templates t on t.id = v.template_id where t.code = 'paid-a' and s.position = 1 and q.position = 1`)).rows;
+    const ask = () => checkPractice(database.db, userId, {
+      sessionId: randomUUID(), setId: "mixed-math", questionId: String(mockQuestion!.id), chosen: "A",
+    });
+    expect(await ask()).toBeUndefined();
+
+    await retireDemoContent(database.db);
+    await retireDemoContent(database.db);
+    expect(await getPracticeOverview(database.db)).toEqual({ topics: [], mixed: [] });
+    expect(await getPracticeSet(database.db, "mixed-math")).toBeUndefined();
+    expect(await ask()).toBeUndefined();
   });
 });

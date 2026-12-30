@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { answerOf, formatClock, newAttempt, reduce, reissue, type Action, type Attempt } from "./attempt";
+import { answerOf, formatClock, newAttempt, reduce, reissue, type Action, type Attempt, restorePlace } from "./attempt";
 
 const run = (a: Attempt, ...actions: Action[]) => actions.reduce((s, x) => reduce(s, x, 2), a);
 const saved = { position: 1, selectedLabel: "B", openText: null, flagged: true, eliminated: ["C"] };
@@ -35,4 +35,16 @@ test("after a takeover only ops the other device did not answer are resent, as n
   const resent = reissue([op(1), op(2), op(3), op(4, 2)], 1, server, 10);
   expect(resent.map((o) => [o.position, o.clientSeq])).toEqual([[2, 11], [3, 12]]);
   expect(resent.some((o) => o.opId.startsWith("old-"))).toBe(false);
+});
+
+test("a reload returns to the question the candidate was on", () => {
+  const fresh = newAttempt(1, [], []);
+  expect(restorePlace(fresh, { index: 4, phase: "question" }, 10)).toMatchObject({ index: 4, phase: "question" });
+  expect(restorePlace(fresh, { index: 9, phase: "review" }, 10)).toMatchObject({ index: 9, phase: "review" });
+});
+
+test("a missing or out-of-range place is ignored", () => {
+  const fresh = newAttempt(1, [], []);
+  for (const index of [10, -1, 1.5]) expect(restorePlace(fresh, { index, phase: "question" }, 10)).toBe(fresh);
+  expect(restorePlace(fresh, null, 10)).toBe(fresh);
 });

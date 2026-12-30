@@ -1,4 +1,4 @@
-/** A throwaway database and an elevate-content/1 mock built from the fictional seed questions. */
+/** A throwaway database and an elevate-content/1 mock built from the fictional fixture questions. */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -40,7 +40,7 @@ export async function createTestDatabase() {
 }
 
 interface SeedQuestion { topic: string; passage?: string; stem: string; options: string[]; correct: number; explanation: string }
-const seed = (file: string) => JSON.parse(readFileSync(root(`content/seed/${file}`), "utf8")) as {
+const seed = (file: string) => JSON.parse(readFileSync(root(`packages/database/test/fixtures/${file}`), "utf8")) as {
   questions: SeedQuestion[];
   openQuestion?: { topic: string; prompt: string; explanation: string };
 };

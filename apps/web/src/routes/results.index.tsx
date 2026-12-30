@@ -5,6 +5,7 @@ import { getAttempts } from "../data/api";
 import { routeStates } from "../features/results/states";
 
 export const Route = createFileRoute("/results/")({
+  head: () => ({ meta: [{ title: "Results · elevate prep" }] }),
   component: Results,
   loader: () => getAttempts(),
   ...routeStates(AppShell),

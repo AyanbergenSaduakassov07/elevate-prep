@@ -197,7 +197,7 @@ describe("loadContent", () => {
   });
 
   it("accepts the whole seed set once converted", () => {
-    const seed = (name: string) => JSON.parse(readFileSync(here(`../../../content/seed/${name}.json`), "utf8"));
+    const seed = (name: string) => JSON.parse(readFileSync(here(`../../database/test/fixtures/${name}.json`), "utf8"));
     const math = seed("mathematics");
     const ct = seed("critical-thinking");
     const passages: { id: string; body: string }[] = [];

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { finishExamSection, getExamState, saveExamAnswers, startExam } from "../../data/api";
 import type { AnswerOp, ExamState, Lease } from "../../data/types";
-import { answerOf, newAttempt, reduce, reissue, type Action, type Attempt, type Marks } from "./attempt";
+import { answerOf, newAttempt, reduce, reissue, restorePlace, type Action, type Attempt, type Marks, type Place } from "./attempt";
 
 const SAVE_DELAY_MS = 600;
 const RETRY_MS = 5000;
@@ -52,6 +52,7 @@ export function useExam(mockId: string) {
 
   const outboxKey = () => `elevate.outbox.${attemptId.current}`;
   const marksKey = (section: number) => `elevate.marks.${attemptId.current}.${section}`;
+  const placeKey = (section: number) => `elevate.place.${attemptId.current}.${section}`;
   /** Per tab, so it outlives the "Continue here" reload and no other tab can touch it. */
   const refusedKey = () => `elevate.refused.${attemptId.current}`;
   const persist = () => setSaved(write(outboxKey(), outbox.current));
@@ -80,7 +81,8 @@ export function useExam(mockId: string) {
       const marks = read<Marks>(`elevate.marks.${next.attemptId}.${next.section.position}`, { notes: {}, highlights: {} });
       const fresh = newAttempt(next.section.position, next.answers, pending, marks);
       const same = current.current?.state.section.position === next.section.position ? current.current.attempt : null;
-      const merged = same ? { ...fresh, index: same.index, phase: same.phase } : fresh;
+      const place = same ?? read<Place | null>(`elevate.place.${next.attemptId}.${next.section.position}`, null);
+      const merged = restorePlace(fresh, place, next.questions.length);
       current.current = { state: next, attempt: merged };
       setAttempt(merged);
     } else current.current = null;
@@ -197,6 +199,7 @@ export function useExam(mockId: string) {
     const next = reduce(live.attempt, action, running.questions.length);
     current.current = { state: running, attempt: next };
     setAttempt(next);
+    if (action.type === "goto" || action.type === "review") write(placeKey(section), { index: next.index, phase: next.phase });
     if (action.type === "note" || action.type === "highlight" || action.type === "unhighlight") {
       setSaved(write(marksKey(section), { notes: next.notes, highlights: next.highlights }));
     } else if (action.type === "answer" || action.type === "flag" || action.type === "eliminate") {

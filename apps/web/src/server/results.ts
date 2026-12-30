@@ -1,11 +1,12 @@
 /** Read side: catalog, history, results, review and analytics for one user. */
 import {
-  DEMO_EXAM_CODE, getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, hasExamCredit, listAttemptSummaries,
+  getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, hasExamCredit, listAttemptSummaries,
   listPublishedExams, listTopics, type Database,
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
 import type { ReviewItem } from "../features/results/data.ts";
 import type { Mock, ScoredAttempt, SectionId, Topic } from "../data/types.ts";
+import { EXAM_SPEC } from "../data/exam-spec.ts";
 import { stemOf, textOf } from "./document.ts";
 import { getExamState, isOpen, isUuid } from "./exam.ts";
 
@@ -18,6 +19,9 @@ async function summaries(db: Database, userId: string) {
   return listAttemptSummaries(db, userId);
 }
 
+/** The importer files a question without a topic tag under this name. */
+export const UNTAGGED = "General";
+export const topicLabel = (name: string) => (name === UNTAGGED ? "No topic tag" : name);
 const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? "MATH" : "CT");
 
 export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
@@ -35,10 +39,9 @@ export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
       status: attempts.some((a) => a.status === "submitted") ? "completed" : "not_started",
       openAttempt,
       sections,
-      demo: exam.code === DEMO_EXAM_CODE,
     } satisfies Mock;
   }));
-  return mocks.toSorted((a, b) => Number(a.demo) - Number(b.demo));
+  return mocks;
 }
 
 /** Submitted attempts, newest first. */
@@ -62,7 +65,9 @@ async function topicsFrom(db: Database, userId: string): Promise<Topic[]> {
   const names = await listTopics(db);
   return names.flatMap(({ id, name, subjectCode }) => {
     const sum = sums.get(id);
-    return sum ? [{ id, name, section: sectionOf(subjectCode), mastery: Math.round((sum.correct / sum.total) * 100), answered: sum.total }] : [];
+    const section = sectionOf(subjectCode);
+    const label = name === UNTAGGED ? `${EXAM_SPEC.sections.find((s) => s.id === section)!.name}, not split by topic` : name;
+    return sum ? [{ id, name: label, section, mastery: Math.round((sum.correct / sum.total) * 100), answered: sum.total }] : [];
   });
 }
 
@@ -93,7 +98,7 @@ export async function getReview(db: Database, userId: string, attemptId: string)
         id: q.questionVersionId,
         section: sectionOf(q.subjectCode),
         kind: q.kind === "mcq" ? "MCQ" : "OPEN",
-        topic: topics.find((t) => t.id === q.topicId)?.name ?? "General",
+        topic: topicLabel(topics.find((t) => t.id === q.topicId)?.name ?? UNTAGGED),
         stem,
         ...(passage && { stimulus: passage }),
         options: q.options.map((o) => ({ id: o.label, text: textOf(o.body) })),

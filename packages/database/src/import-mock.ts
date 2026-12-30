@@ -74,7 +74,7 @@ async function storedHashes(tx: DatabaseTransaction, versionId: string): Promise
 }
 
 /** Takes the questions of this exam's replaced versions out of the bank, unless a live exam still uses them. */
-async function archiveReplaced(tx: DatabaseTransaction, templateId: string): Promise<void> {
+export async function archiveReplaced(tx: DatabaseTransaction, templateId: string): Promise<void> {
   const used = () => tx.select({ id: questionVersions.questionId }).from(examVersions)
     .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
     .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))

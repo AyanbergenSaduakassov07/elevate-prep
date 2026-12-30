@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock, schema, seedDemoExam } from "@elevate/database";
+import { importMock, schema } from "@elevate/database";
+import { seedDemoExam } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, fixtureKeys, fixtureMock } from "../../test/support";
 import type { AnswerOp, ExamState, Lease } from "../data/types";
@@ -55,10 +56,10 @@ const expire = (attemptId: string, secondsAgo = 1) => database.pool.query(
    where attempt_id = $1 and completed_at is null`, [attemptId, secondsAgo]);
 
 describe("catalog and profile", () => {
-  it("lists the seeded fixture last and marks it as a demo", async () => {
+  it("lists every published mock", async () => {
     await seedDemoExam(database.db);
     const mocks = await getMocks(database.db, await student("catalog"));
-    expect(mocks.map((m) => [m.id, m.demo])).toEqual([["fixture-mock", false], ["fictional-fixture-v1", true]]);
+    expect(mocks.map((m) => m.id).toSorted()).toEqual(["fictional-fixture-v1", "fixture-mock"]);
   });
 
   it("stores the preferred name and time zone", async () => {
@@ -76,7 +77,7 @@ describe("import", () => {
     await expect(importMock(database.db, content(1, (m) => { m.questions[0]!.stem = "Changed"; }), { isFree: true })).rejects.toThrow(/raise mock.version/);
   });
   it("lists the imported mock as free", async () => {
-    const [mock] = await getMocks(database.db, await student("lister"));
+    const mock = (await getMocks(database.db, await student("lister"))).find((m) => m.id === "fixture-mock");
     expect(mock).toMatchObject({ id: "fixture-mock", access: "free", status: "not_started", openAttempt: false });
     expect(mock!.sections.map((s) => s.questions)).toEqual([30, 34]);
   });

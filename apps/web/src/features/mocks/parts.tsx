@@ -7,7 +7,6 @@ import type { Mock } from "../../data/student-api";
 export function AccessBadges({ mock }: { mock: Mock }) {
   return (
     <span className="flex flex-wrap gap-2">
-      {mock.demo && <Badge tone="warn">Demo, not exam material</Badge>}
       {mock.access === "free" && <Badge tone="lime">Free</Badge>}
       {mock.access === "included" && <Badge tone="info">Included</Badge>}
       {mock.access === "locked" && <Badge tone="warn">Locked</Badge>}

@@ -58,7 +58,6 @@ export interface Mock {
   readonly status: "not_started" | "completed";
   readonly openAttempt: boolean;
   /** The seeded fixture: listed last, never suggested. */
-  readonly demo?: boolean;
   readonly sections: readonly { readonly name: string; readonly questions: number; readonly minutes: number }[];
 }
 

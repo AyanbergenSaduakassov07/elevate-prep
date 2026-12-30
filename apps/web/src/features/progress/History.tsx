@@ -26,7 +26,7 @@ export function History({ data }: { data: Data }) {
         <section>
           <CardTitle>Practice sets</CardTitle>
           {data.practice.length === 0 ? (
-            <EmptyState title="No practice yet" action={<LinkButton to="/practice" variant="secondary">Start practising</LinkButton>} />
+            <EmptyState title="No practice results yet">Finished practice sets are listed here with your score.</EmptyState>
           ) : (
             <Table
               caption="Practice history"

@@ -4,6 +4,7 @@ import { loadStates } from "../features/mocks/states";
 import { Dashboard } from "../features/progress/Dashboard";
 
 export const Route = createFileRoute("/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard · elevate prep" }] }),
   loader: () => getDashboard(),
   component: () => <Dashboard data={Route.useLoaderData()} />,
   ...loadStates,

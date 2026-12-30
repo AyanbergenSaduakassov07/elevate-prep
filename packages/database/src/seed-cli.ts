@@ -1,7 +1,7 @@
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 import { createDatabaseConnection } from "./client.ts";
-import { seedDemoExam, seedPractice, seedProducts } from "./seed.ts";
+import { retireDemoContent, seedProducts } from "./seed.ts";
 
 try {
   loadEnvFile(fileURLToPath(new URL("../../../.env", import.meta.url)));
@@ -11,10 +11,9 @@ try {
 
 const connection = createDatabaseConnection();
 try {
-  const versionId = await seedDemoExam(connection.db);
-  await seedPractice(connection.db);
+  await retireDemoContent(connection.db);
   await seedProducts(connection.db);
-  process.stdout.write(`Fictional practice exam version: ${versionId}; practice questions and the mock product are in place\n`);
+  process.stdout.write("The mock-checkout product is in place and earlier demo content is archived\n");
 } finally {
   await connection.close();
 }

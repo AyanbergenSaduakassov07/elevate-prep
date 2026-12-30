@@ -16,7 +16,7 @@ pnpm --filter @elevate/database db:migrate
 pnpm --filter @elevate/database db:seed
 ```
 
-The integration suite uses `DATABASE_TEST_URL`, then `DATABASE_URL` or the local environment files. The selected connection must be able to create databases. Each run applies the migrations to a new randomly named database, tests a second migration run, and drops the database on exit. The seed loads the two JSON fixtures under `content/seed/` as one clearly labeled unofficial, fictional exam with 30 Mathematics MCQs, 33 Critical Thinking MCQs and one open question. Rerunning preserves its version. Use a new seed version when changing the fixture content.
+The integration suite uses `DATABASE_TEST_URL`, then `DATABASE_URL` or the local environment files. The selected connection must be able to create databases. Each run applies the migrations to a new randomly named database, tests a second migration run, and drops the database on exit. The product seed adds only the mock-checkout product and archives demo content an earlier build seeded. The fictional exam and practice fixtures live in `packages/database/test/` and are used by tests only.
 
 ## Auth
 

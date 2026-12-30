@@ -23,10 +23,12 @@ pnpm install
 pnpm db:up
 pnpm --filter @elevate/database build
 pnpm db:migrate
-pnpm db:seed                                        # fictional demo exam, practice questions and the mock-checkout product
+pnpm db:seed                                        # the mock-checkout product; also archives demo content an earlier build seeded
 pnpm import:mock /absolute/path/to/mock.json --free # elevate-content/1 file (or set MOCK_PATH); --free or --paid is required
 pnpm dev                                            # http://localhost:3000
 ```
+
+The only mock is the client's December 2026 mock, imported with `--free`. That is a choice to confirm with the client; `--paid` re-imports it as paid.
 
 No email is sent: verification and reset links are printed in the server log.
 
