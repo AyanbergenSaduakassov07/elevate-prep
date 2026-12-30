@@ -51,8 +51,8 @@ export const startExam = createServerFn({ method: "POST" })
   .handler(async ({ data }) => exam.startExam(getDb(), (await requireUser()).id, data.mockId, data.confirmSpend));
 
 export const restartExam = createServerFn({ method: "POST" })
-  .validator(attempt)
-  .handler(async ({ data }) => exam.restartExam(getDb(), (await requireUser()).id, data.attemptId));
+  .validator(attempt.extend({ confirmSpend: z.boolean().optional() }))
+  .handler(async ({ data }) => exam.restartExam(getDb(), (await requireUser()).id, data.attemptId, data.confirmSpend));
 
 export const getExamState = createServerFn({ method: "POST" })
   .validator(attempt)

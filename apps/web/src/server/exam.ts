@@ -166,15 +166,17 @@ export async function startExam(db: Database, userId: string, code: string, conf
 }
 
 /** Discards the running attempt `attemptId` and opens a fresh one; the caller then resumes it through startExam. */
-export async function restartExam(db: Database, userId: string, attemptId: string): Promise<{ kind: "ok" | "locked" | "not_found" }> {
+export async function restartExam(
+  db: Database, userId: string, attemptId: string, confirmSpend = false,
+): Promise<{ kind: "ok" | "locked" | "confirm" | "not_open" | "not_found" }> {
   // Settles first: an attempt whose time has already run out is scored, not discarded.
   if (!await getExamState(db, userId, attemptId)) return { kind: "not_found" };
   const { code } = (await listAttemptSummaries(db, userId)).find((a) => a.id === attemptId)!;
   const [exam] = await listPublishedExams(db, code);
   if (!exam) return { kind: "not_found" };
-  const outcome = await restartAttempt(db, userId, attemptId, exam.versionId);
-  if (outcome === "unavailable") return { kind: "not_found" };
-  return { kind: outcome === "entitlement_unavailable" ? "locked" : "ok" };
+  const outcome = await restartAttempt(db, userId, attemptId, exam.versionId, confirmSpend);
+  const kinds = { restarted: "ok", not_open: "not_open", confirm: "confirm", entitlement_unavailable: "locked", unavailable: "not_found" } as const;
+  return { kind: kinds[outcome] };
 }
 
 function holdsLease(writer: OwnedAttemptWriter, lease: Lease) {

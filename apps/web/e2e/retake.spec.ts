@@ -75,3 +75,51 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(await statuses(email)).toEqual(["invalidated", "submitted", "in_progress"]);
   });
 }
+
+test("the restart dialog holds while pending, asks before spending, and reports a finished attempt", async ({ page }) => {
+  const email = `s-${randomUUID()}@example.test`;
+  await registerAndLogIn(page, email);
+  const sql = (text: string) => database.pool.query(text, [email]);
+  const grant = () => sql(`insert into entitlements (user_id, kind, credits_total, granted_by, reason)
+    select id, 'mock_attempt', 1, id, 'e2e' from "user" where email = $1`);
+  await grant();
+  await open(page, "/exam/paid-mock");
+  await page.getByRole("button", { name: "Use one paid attempt and start" }).click();
+  await running(page);
+  await sql(`update entitlements set revoked_at = now() where user_id = (select id from "user" where email = $1)`);
+  await grant();
+
+  await open(page, "/mocks/paid-mock");
+  const restart = page.getByRole("button", { name: "Restart: Paid mock" });
+  const dialog = page.getByRole("dialog");
+  await page.route("**/_serverFn/**", (route) => route.abort());
+  await restart.click();
+  await page.getByRole("button", { name: "Discard and restart" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("could not reach the server");
+  await page.getByRole("button", { name: "Keep my attempt" }).click();
+  await page.unroute("**/_serverFn/**");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/_serverFn/**", async (route) => { await held; await route.continue(); });
+  await restart.click();
+  await expect(dialog.getByRole("alert")).toBeHidden();
+  await page.getByRole("button", { name: "Discard and restart" }).click();
+  await expect(page.getByRole("button", { name: "Close" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(dialog.getByRole("alert")).toContainText("uses one of your paid attempts");
+  await page.unrouteAll();
+  expect(await statuses(email)).toEqual(["in_progress"]);
+
+  // The attempt's clock runs out behind the open dialog.
+  await sql(`update attempt_sections set started_at = now() - interval '3 hours', deadline_at = now() - interval '2 hours'
+    where completed_at is null and attempt_id in (select a.id from attempts a join "user" u on u.id = a.user_id where u.email = $1)`);
+  await page.getByRole("button", { name: "Use one paid attempt and restart" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "nothing was discarded" })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(restart).toBeHidden();
+  expect(await statuses(email)).toEqual(["submitted"]);
+});

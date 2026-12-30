@@ -210,7 +210,7 @@ describe("attempt", () => {
     await saveExamAnswers(database.db, userId, first.attemptId, first.lease, [op(1, 1)]);
     expect(await restartExam(database.db, await student("meddler"), first.attemptId)).toEqual({ kind: "not_found" });
     const replies = await Promise.all([1, 2].map(() => restartExam(database.db, userId, first.attemptId)));
-    expect(replies).toEqual([{ kind: "ok" }, { kind: "ok" }]);
+    expect(replies.map((r) => r.kind).toSorted()).toEqual(["not_open", "ok"]);
     const log = await getAttemptLog(database.db, userId);
     expect(log.map((a) => a.status).toSorted()).toEqual(["Discarded on restart", "Unfinished"]);
     const second = await begin(userId);
@@ -237,7 +237,7 @@ describe("attempt", () => {
 
     const late = await begin(userId);
     await expire(late.attemptId, 10_000);
-    expect(await restartExam(database.db, userId, late.attemptId)).toEqual({ kind: "ok" });
+    expect(await restartExam(database.db, userId, late.attemptId)).toEqual({ kind: "not_open" });
     expect((await getAttemptLog(database.db, userId)).map((a) => a.status)).toEqual(["Finished", "Finished", "Finished"]);
   });
 
