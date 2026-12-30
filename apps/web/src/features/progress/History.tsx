@@ -2,6 +2,7 @@ import { AppShell } from "../../components/shells";
 import { CardTitle, EmptyState, LinkButton, PageHeader, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import type { History as Data } from "../../data/student-api";
+import { MockActionList } from "../mocks/AttemptActions";
 import { formatDay } from "../practice/parts";
 
 const [MATH, CT] = EXAM_SPEC.sections;
@@ -9,17 +10,21 @@ const [MATH, CT] = EXAM_SPEC.sections;
 export function History({ data }: { data: Data }) {
   return (
     <AppShell>
-      <PageHeader title="history" lead="Your finished mock exams, newest first." />
+      <PageHeader title="history" lead="Every mock attempt and practice set, newest first." />
       <div className="mt-6 space-y-8">
-        <section>
+        <MockActionList mocks={data.mocks} />
+        <section className="min-w-0">
           <CardTitle>Mock exams</CardTitle>
-          {data.attempts.length === 0 ? (
-            <EmptyState title="No mock exams yet" action={<LinkButton to="/mocks" variant="secondary">Choose a mock</LinkButton>}>Completed mocks are listed here.</EmptyState>
+          {data.log.length === 0 ? (
+            <EmptyState title="No mock exams yet" action={<LinkButton to="/mocks" variant="secondary">Choose a mock</LinkButton>}>Every attempt you start is listed here.</EmptyState>
           ) : (
             <Table
               caption="Mock exam history"
-              head={["Mock", "Date", MATH.name, CT.name]}
-              rows={data.attempts.map((a) => ({ key: a.id, cells: [a.title, formatDay(a.date), `${a.mathCorrect} / ${a.mathTotal}`, `${a.ctCorrect} / ${a.ctTotal}`] }))}
+              head={["Mock", "Date", "Status", MATH.name, CT.name]}
+              rows={data.log.map(({ id, title, date, status, score }) => ({
+                key: id,
+                cells: [title, formatDay(date), status, score ? `${score.mathCorrect} / ${score.mathTotal}` : "Not scored", score ? `${score.ctCorrect} / ${score.ctTotal}` : "Not scored"],
+              }))}
             />
           )}
         </section>

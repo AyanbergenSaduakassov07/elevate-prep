@@ -5,7 +5,7 @@ import {
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
 import type { ReviewItem } from "../features/results/data.ts";
-import type { Mock, ScoredAttempt, SectionId, Topic } from "../data/types.ts";
+import type { AttemptRecord, Mock, ScoredAttempt, SectionId, Topic } from "../data/types.ts";
 import { EXAM_SPEC } from "../data/exam-spec.ts";
 import { stemOf, textOf } from "./document.ts";
 import { getExamState, isOpen, isUuid } from "./exam.ts";
@@ -38,6 +38,7 @@ export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
       access: exam.isFree ? "free" : included ? "included" : "locked",
       status: attempts.some((a) => a.status === "submitted") ? "completed" : "not_started",
       openAttempt,
+      restartableId: attempts.find((a) => a.status === "in_progress" || a.status === "section_break")?.id,
       sections,
     } satisfies Mock;
   }));
@@ -52,6 +53,17 @@ export async function getAttempts(db: Database, userId: string): Promise<ScoredA
     const counts = { mathCorrect, mathTotal, ctCorrect, ctTotal };
     return [{ id, mockId: code, title, date: submittedAt.toISOString().slice(0, 10), ...counts, score: scoreRaw(counts, counts) }];
   });
+}
+
+/** Every attempt, newest first, including unfinished and discarded ones. */
+export async function getAttemptLog(db: Database, userId: string): Promise<AttemptRecord[]> {
+  return (await summaries(db, userId)).map(({ id, title, status, startedAt, submittedAt, invalidatedReason, result }) => ({
+    id, title, date: (submittedAt ?? startedAt).toISOString().slice(0, 10),
+    status: status === "submitted" ? "Finished"
+      : status !== "invalidated" ? "Unfinished"
+      : invalidatedReason === "restarted" ? "Discarded on restart" : "Invalidated",
+    score: result,
+  }));
 }
 
 async function topicsFrom(db: Database, userId: string): Promise<Topic[]> {

@@ -57,6 +57,8 @@ export interface Mock {
   readonly access: "free" | "included" | "locked";
   readonly status: "not_started" | "completed";
   readonly openAttempt: boolean;
+  /** The running attempt a student may discard; absent while an admin holds it. */
+  readonly restartableId?: string;
   /** The seeded fixture: listed last, never suggested. */
   readonly sections: readonly { readonly name: string; readonly questions: number; readonly minutes: number }[];
 }
@@ -73,5 +75,14 @@ export interface AttemptSummary {
 }
 
 export interface ScoredAttempt extends AttemptSummary { readonly score: RawScore }
+
+/** One row of the history: every attempt ever started, scored or not. */
+export interface AttemptRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly date: string;
+  readonly status: "Finished" | "Unfinished" | "Discarded on restart" | "Invalidated";
+  readonly score: Pick<AttemptSummary, "mathCorrect" | "mathTotal" | "ctCorrect" | "ctTotal"> | null;
+}
 
 export interface Topic { readonly id: string; readonly section: SectionId; readonly name: string; readonly mastery: number; readonly answered: number }

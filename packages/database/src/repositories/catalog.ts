@@ -41,7 +41,8 @@ export async function listPublishedExams(db: DatabaseReader, code?: string): Pro
 export function listAttemptSummaries(db: DatabaseReader, userId: string) {
   return db.select({
     id: attempts.id, code: examTemplates.code, title: examTemplates.title, status: attempts.status,
-    startedAt: attempts.startedAt, submittedAt: attempts.submittedAt, result: results,
+    startedAt: attempts.startedAt, submittedAt: attempts.submittedAt, invalidatedReason: attempts.invalidatedReason,
+    result: results,
   }).from(attempts)
     .innerJoin(examVersions, eq(examVersions.id, attempts.examVersionId))
     .innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))

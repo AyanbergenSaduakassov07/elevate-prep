@@ -5,7 +5,7 @@ import { importMock, retireDemoContent, schema, seedProducts } from "@elevate/da
 import { seedPractice } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, fixtureMock } from "../../test/support";
-import { finishSection, startExam } from "./exam";
+import { finishSection, restartExam, startExam } from "./exam";
 import { confirmMockPayment, createCheckout, getPurchases } from "./payments";
 import { checkPractice, getPracticeOverview, getPracticeSet } from "./practice";
 import { getAchievements, getMistakes, getPracticeHistory, getTotals } from "./progress";
@@ -139,6 +139,21 @@ describe("paid mocks", () => {
     await start(userId, "paid-a");
     expect((await start(userId, "paid-a", false)).kind).toBe("ok");
     expect(await creditsLeft(userId)).toBe(0);
+  });
+
+  it("restarts on the same entitlement without a second purchase, unless it was revoked", async () => {
+    const userId = await student();
+    await grant(userId, 1);
+    await start(userId, "paid-a");
+    const open = async () => (await getMocks(database.db, userId)).find((m) => m.id === "paid-a")!.restartableId!;
+    const first = await open();
+    expect(await restartExam(database.db, userId, first)).toEqual({ kind: "ok" });
+    const second = await open();
+    expect(second).not.toBe(first);
+    expect(await creditsLeft(userId)).toBe(0);
+    await database.pool.query("update entitlements set revoked_at = now() where user_id = $1", [userId]);
+    expect(await restartExam(database.db, userId, second)).toEqual({ kind: "locked" });
+    expect(await open()).toBe(second);
   });
 
   it("cannot overspend with concurrent starts of different mocks", async () => {

@@ -1,7 +1,7 @@
 /** The exam service. Every function takes the session's user id and only ever touches that user's attempts. */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  getAttemptQuestions, hasExamCredit, listAttemptSummaries, listPublishedExams, startAttempt, withOwnedAttempt,
+  getAttemptQuestions, hasExamCredit, listAttemptSummaries, listPublishedExams, restartAttempt, startAttempt, withOwnedAttempt,
   type CompletionReason, type Database, type ExamVersion, type OwnedAttemptWriter,
 } from "@elevate/database";
 import { scoreAttempt, type ScorableQuestion } from "@elevate/domain";
@@ -163,6 +163,18 @@ export async function startExam(db: Database, userId: string, code: string, conf
   }
   const attached = await attach(db, userId, attemptId, title);
   return attached ? { kind: "ok", ...attached } : { kind: "not_found" };
+}
+
+/** Discards the running attempt `attemptId` and opens a fresh one; the caller then resumes it through startExam. */
+export async function restartExam(db: Database, userId: string, attemptId: string): Promise<{ kind: "ok" | "locked" | "not_found" }> {
+  // Settles first: an attempt whose time has already run out is scored, not discarded.
+  if (!await getExamState(db, userId, attemptId)) return { kind: "not_found" };
+  const { code } = (await listAttemptSummaries(db, userId)).find((a) => a.id === attemptId)!;
+  const [exam] = await listPublishedExams(db, code);
+  if (!exam) return { kind: "not_found" };
+  const outcome = await restartAttempt(db, userId, attemptId, exam.versionId);
+  if (outcome === "unavailable") return { kind: "not_found" };
+  return { kind: outcome === "entitlement_unavailable" ? "locked" : "ok" };
 }
 
 function holdsLease(writer: OwnedAttemptWriter, lease: Lease) {
