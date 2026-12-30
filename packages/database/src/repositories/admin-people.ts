@@ -1,4 +1,4 @@
-import { count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "../client.ts";
 import { examTemplates, examVersions, questions, questionVersions } from "../schema/content.ts";
 import { auditLogs } from "../schema/audit.ts";
@@ -34,36 +34,60 @@ export async function getAdminCounts(db: DatabaseReader) {
   };
 }
 
-// shortcut: the newest 1000 users and orders, filtered in the browser; page and search in SQL beyond that.
+// shortcut: the newest 1000 matches, no paging; add pages when narrowing the search is not enough.
 const LIMIT = 1000;
 
-export async function listUsers(db: DatabaseReader) {
+const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+
+export interface UserFilter { search?: string | undefined; role?: "student" | "content_admin" | "admin" | undefined }
+
+export async function listUsers(db: DatabaseReader, { search, role }: UserFilter = {}) {
+  const where = and(
+    search ? or(ilike(user.name, containing(search)), ilike(user.email, containing(search))) : undefined,
+    role ? eq(user.role, role) : undefined,
+  );
   const users = await db.select({
     id: user.id, name: user.name, email: user.email, role: user.role,
     emailVerified: user.emailVerified, banned: user.banned, createdAt: user.createdAt,
-  }).from(user).orderBy(desc(user.createdAt)).limit(LIMIT);
-  if (users.length === 0) return [];
-  const owned = await db.select().from(entitlements).where(inArray(entitlements.userId, users.map((u) => u.id)));
-  return users.map((u) => ({ ...u, entitlements: owned.filter((e) => e.userId === u.id) }));
+  }).from(user).where(where).orderBy(desc(user.createdAt)).limit(LIMIT);
+  const [found] = await db.select({ total: count() }).from(user).where(where);
+  const owned = users.length ? await db.select().from(entitlements).where(inArray(entitlements.userId, users.map((u) => u.id))) : [];
+  return { users: users.map((u) => ({ ...u, entitlements: owned.filter((e) => e.userId === u.id) })), total: found!.total };
 }
 
+const published = (db: DatabaseReader) => exists(db.select({ id: examVersions.id }).from(examVersions)
+  .where(and(eq(examVersions.templateId, examTemplates.id), eq(examVersions.status, "published"))));
+
+/** Every paid mock, to name entitlements; only an `available` one can be granted. */
 export function listPaidTemplates(db: DatabaseReader) {
-  return db.select({ id: examTemplates.id, title: examTemplates.title, code: examTemplates.code }).from(examTemplates)
-    .where(eq(examTemplates.isFree, false)).orderBy(examTemplates.title);
+  return db.select({
+    id: examTemplates.id, title: examTemplates.title, code: examTemplates.code, available: sql<boolean>`${published(db)}`,
+  }).from(examTemplates).where(eq(examTemplates.isFree, false)).orderBy(examTemplates.title);
 }
 
-export interface Grant { userId: string; examTemplateId: string | null; credits: number; reason: string }
+/** `requestId` becomes the entitlement id, so a repeated request cannot grant twice. */
+export interface Grant { requestId?: string | undefined; userId: string; examTemplateId: string | null; credits: number; reason: string }
 
 export function grantEntitlement(db: Database, actor: Actor, grant: Grant): Promise<AdminResult<{ entitlementId: string }>> {
   return db.transaction(async (tx) => {
+    if (grant.requestId) {
+      const [done] = await tx.select().from(entitlements).where(eq(entitlements.id, grant.requestId));
+      if (done) {
+        const same = done.userId === grant.userId && done.examTemplateId === grant.examTemplateId
+          && done.creditsTotal === grant.credits && done.reason === grant.reason;
+        return same ? { ok: true, entitlementId: done.id }
+          : { ok: false, error: "This grant was already saved with other values. Reload the page and check the list." };
+      }
+    }
     const [target] = await tx.select({ id: user.id }).from(user).where(eq(user.id, grant.userId));
     if (!target) return { ok: false, error: "That user does not exist." };
     if (grant.examTemplateId) {
-      const [template] = await tx.select({ isFree: examTemplates.isFree }).from(examTemplates).where(eq(examTemplates.id, grant.examTemplateId));
-      if (!template || template.isFree) return { ok: false, error: "Choose a paid mock." };
+      const [template] = await tx.select({ id: examTemplates.id }).from(examTemplates)
+        .where(and(eq(examTemplates.id, grant.examTemplateId), eq(examTemplates.isFree, false), published(tx)));
+      if (!template) return { ok: false, error: "Choose a paid mock that is published." };
     }
     const values = {
-      userId: grant.userId, kind: GRANT_KIND, examTemplateId: grant.examTemplateId,
+      ...(grant.requestId && { id: grant.requestId }), userId: grant.userId, kind: GRANT_KIND, examTemplateId: grant.examTemplateId,
       creditsTotal: grant.credits, grantedBy: actor.id, reason: grant.reason,
     };
     const [row] = await tx.insert(entitlements).values(values).returning({ id: entitlements.id });
@@ -72,14 +96,38 @@ export function grantEntitlement(db: Database, actor: Actor, grant: Grant): Prom
   });
 }
 
-export function listAllOrders(db: DatabaseReader) {
-  return db.select({
+/** Corrects a grant made by hand. Attempts already started stay; bought credits are not touched. */
+export function revokeEntitlement(
+  db: Database, actor: Actor, { entitlementId, reason }: { entitlementId: string; reason: string },
+): Promise<AdminResult> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.update(entitlements).set({ revokedAt: sql`now()` })
+      .where(and(
+        eq(entitlements.id, entitlementId), isNull(entitlements.revokedAt), isNotNull(entitlements.grantedBy), isNull(entitlements.sourceOrderId),
+      ))
+      .returning({ creditsTotal: entitlements.creditsTotal, creditsUsed: entitlements.creditsUsed });
+    if (!row) return { ok: false, error: "That grant cannot be revoked. Reload the page." };
+    await writeAudit(tx, actor, { action: "entitlement.revoke", targetType: "entitlement", targetId: entitlementId, reason, before: row });
+    return { ok: true };
+  });
+}
+
+export interface OrderFilter {
+  search?: string | undefined;
+  status?: (typeof orders.status.enumValues)[number] | undefined;
+}
+
+export async function listAllOrders(db: DatabaseReader, { search, status }: OrderFilter = {}) {
+  const where = and(search ? ilike(user.email, containing(search)) : undefined, status ? eq(orders.status, status) : undefined);
+  const rows = await db.select({
     id: orders.id, createdAt: orders.createdAt, paidAt: orders.paidAt, email: user.email, product: products.title,
     amountMinor: orders.amountMinor, currency: orders.currency, status: orders.status,
   }).from(orders)
     .innerJoin(user, eq(user.id, orders.userId))
     .innerJoin(products, eq(products.id, orders.productId))
-    .orderBy(desc(orders.createdAt)).limit(LIMIT);
+    .where(where).orderBy(desc(orders.createdAt)).limit(LIMIT);
+  const [found] = await db.select({ total: count() }).from(orders).innerJoin(user, eq(user.id, orders.userId)).where(where);
+  return { orders: rows, total: found!.total };
 }
 
 /** For the server operator (make-admin-cli): there is no signed-in actor. */

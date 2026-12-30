@@ -75,7 +75,7 @@ const CHANGED = "This question changed since you opened it. Reload the page and 
 /** Locks the question, so edits and review steps on it happen one at a time. */
 async function lockLatest(tx: DatabaseTransaction, questionId: string) {
   const [question] = await tx.select().from(questions).where(eq(questions.id, questionId)).for("update");
-  if (!question) return undefined;
+  if (!question || question.archivedAt) return undefined;
   const [latest] = await tx.select().from(questionVersions).where(eq(questionVersions.questionId, questionId))
     .orderBy(desc(questionVersions.versionNo)).limit(1);
   return latest && { question, latest };
@@ -195,12 +195,18 @@ async function pickQuestions(tx: DatabaseTransaction, versionIds: readonly strin
 }
 
 /** Publishes a new mock: Mathematics then Critical Thinking, open questions last and unscored. */
-export function publishMock(db: Database, actor: Actor, input: NewMock): Promise<AdminResult<{ versionId: string }>> {
+export function publishMock(
+  db: Database, actor: Actor, input: NewMock,
+  /** Judges exactly the questions about to be published; a message refuses them. */
+  check: (picked: Awaited<ReturnType<typeof pickQuestions>>) => string | null,
+): Promise<AdminResult<{ versionId: string }>> {
   return db.transaction(async (tx) => {
     const picked = await pickQuestions(tx, input.versionIds);
     if (picked.length !== input.versionIds.length) {
       return { ok: false, error: "Only the current published version of a question can go into an exam. Reload and choose again." };
     }
+    const problem = check(picked);
+    if (problem) return { ok: false, error: problem };
     const sections = ([["math", input.mathMinutes], ["critical_thinking", input.ctMinutes]] as const).map(([code, minutes]) => ({
       code, minutes,
       items: picked.filter((q) => q.subjectCode === code).sort((a, b) => Number(a.kind === "open") - Number(b.kind === "open")),

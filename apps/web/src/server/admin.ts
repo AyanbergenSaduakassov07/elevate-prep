@@ -1,10 +1,10 @@
 /** The admin service. Every function takes the signed-in actor and checks the role itself. */
 import {
   archiveExam as archiveExamVersion, getAdminCounts, grantEntitlement, listExams, listAllOrders, listPaidTemplates, listQuestionVersions, listUsers,
-  publishMock, reviewQuestion, saveQuestion, type Actor, type Database, type Grant, type NewMock,
+  publishMock, reviewQuestion, revokeEntitlement, saveQuestion, type Actor, type Database, type Grant, type NewMock, type OrderFilter, type UserFilter,
 } from "@elevate/database";
 import type { z } from "zod";
-import { paperCheck, type archiveInput, type QuestionInput, type reviewInput } from "../features/admin/rules.ts";
+import { paperCheck, type archiveInput, type QuestionInput, type reviewInput, type revokeInput } from "../features/admin/rules.ts";
 import { allows, type Level } from "../lib/access.ts";
 import { document, stemOf, textOf } from "./document.ts";
 
@@ -75,14 +75,12 @@ export async function publishExam(db: Database, actor: Actor, input: NewMock) {
   if (input.isFree && !allows(actor.role, "admin")) {
     return { ok: false as const, error: "Only an administrator can publish a free exam." };
   }
-  // A version's section and type never change, so this holds until publishMock re-checks the ids.
-  const chosen = (await listQuestionVersions(db, "current")).filter((q) => input.versionIds.includes(q.versionId)).map(toQuestion);
-  const short = chosen.length === input.versionIds.length ? paperCheck(chosen).filter((s) => !s.complete) : [];
-  if (short.length) {
+  return publishMock(db, actor, input, (picked) => {
+    const short = paperCheck(picked.map((q) => ({ section: q.subjectCode === "math" ? "MATH" : "CT", kind: q.kind === "mcq" ? "MCQ" : "OPEN" })))
+      .filter((s) => !s.complete);
     const counts = short.map((s) => `${s.name}: ${s.mcq} of ${s.needMcq} multiple choice, ${s.open} of ${s.needOpen} open`);
-    return { ok: false as const, error: `The paper is not complete. ${counts.join(". ")}.` };
-  }
-  return publishMock(db, actor, input);
+    return short.length ? `The paper is not complete. ${counts.join(". ")}.` : null;
+  });
 }
 
 export function archiveExam(db: Database, actor: Actor, input: z.infer<typeof archiveInput>) {
@@ -90,9 +88,9 @@ export function archiveExam(db: Database, actor: Actor, input: z.infer<typeof ar
   return archiveExamVersion(db, actor, input.versionId);
 }
 
-export async function getUsers(db: Database, actor: Actor) {
+export async function getUsers(db: Database, actor: Actor, filter: UserFilter = {}) {
   assertAllowed(actor, "admin");
-  return { users: await listUsers(db), mocks: await listPaidTemplates(db) };
+  return { ...await listUsers(db, filter), mocks: await listPaidTemplates(db) };
 }
 
 export function grant(db: Database, actor: Actor, input: Grant) {
@@ -100,8 +98,14 @@ export function grant(db: Database, actor: Actor, input: Grant) {
   return grantEntitlement(db, actor, input);
 }
 
-export async function getOrders(db: Database, actor: Actor) {
+export function revoke(db: Database, actor: Actor, input: z.infer<typeof revokeInput>) {
   assertAllowed(actor, "admin");
+  return revokeEntitlement(db, actor, input);
+}
+
+export async function getOrders(db: Database, actor: Actor, filter: OrderFilter = {}) {
+  assertAllowed(actor, "admin");
+  const { orders, total } = await listAllOrders(db, filter);
   // bigint does not serialize; amounts stay far below 2^53.
-  return (await listAllOrders(db)).map((o) => ({ ...o, amountMinor: Number(o.amountMinor) }));
+  return { orders: orders.map((o) => ({ ...o, amountMinor: Number(o.amountMinor) })), total };
 }

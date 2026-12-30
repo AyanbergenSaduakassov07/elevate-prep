@@ -1,26 +1,31 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminShell } from "../../components/shells";
-import { Badge, EmptyState, PageHeader, Select, Table } from "../../components/ui";
+import { Badge, Button, EmptyState, Field, PageHeader, Select, Table } from "../../components/ui";
+import { ORDER_STATUSES, orderFilter } from "./rules";
 
 const route = getRouteApi("/admin/payments");
-const FILTER = ["all", "pending", "paid", "failed", "cancelled", "refunded"];
-
 export function Payments() {
-  const orders = route.useLoaderData();
-  const [status, setStatus] = useState("all");
-  const shown = orders.filter((o) => status === "all" || o.status === status);
+  const { orders, total } = route.useLoaderData();
+  const filter = route.useSearch();
+  const navigate = route.useNavigate();
+  const [search, setSearch] = useState(filter.search ?? "");
+  const show = (next: { search?: string | undefined; status?: string | undefined }) => void navigate({ search: orderFilter.parse(next) });
   return (
     <AdminShell>
       <PageHeader title="Payments" lead="Orders and their status. Read only." />
       <div className="grid gap-4">
-        <div className="max-w-xs"><Select label="Status" options={FILTER} value={status} onChange={(e) => setStatus(e.target.value)} /></div>
-        <p role="status" className="text-sm text-muted">{shown.length} of {orders.length} orders</p>
-        {shown.length ? (
+        <form className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); show({ ...filter, search: search || undefined }); }}>
+          <Field label="Search by account email" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Select label="Status" options={["all", ...ORDER_STATUSES]} value={filter.status ?? "all"} onChange={(e) => show({ ...filter, status: e.target.value })} />
+          <Button type="submit" variant="secondary">Search</Button>
+        </form>
+        <p role="status" className="text-sm text-muted">{orders.length < total ? `Newest ${orders.length} of ${total} orders. Search to find the others.` : `${total} ${total === 1 ? "order" : "orders"}`}</p>
+        {orders.length ? (
           <Table
             caption="Orders"
             head={["Order", "Date", "Account", "Product", "Amount", "Status"]}
-            rows={shown.map((o) => ({
+            rows={orders.map((o) => ({
               key: o.id,
               cells: [
                 o.id.slice(0, 8), o.createdAt.toISOString().slice(0, 10), o.email, o.product,
@@ -30,7 +35,7 @@ export function Payments() {
             }))}
           />
         ) : (
-          <EmptyState title={orders.length ? "No orders with this status" : "No orders yet"} />
+          <EmptyState title={filter.search || filter.status ? "No orders match" : "No orders yet"} />
         )}
       </div>
     </AdminShell>

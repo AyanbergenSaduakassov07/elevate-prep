@@ -83,6 +83,7 @@ describe("roles", () => {
     getUsers: (a) => service.getUsers(database.db, a),
     grant: (a) => service.grant(database.db, a, { userId: student.id, examTemplateId: null, credits: 1, reason: "x" }),
     getOrders: (a) => service.getOrders(database.db, a),
+    revoke: (a) => service.revoke(database.db, a, { entitlementId: nobody, reason: "x" }),
   };
   const call = async (run: (actor: Actor) => unknown, actor: Actor) => run(actor);
 
@@ -308,7 +309,7 @@ describe("people and money", () => {
     await database.db.insert(schema.orders).values({
       userId: student.id, productId: product!.id, amountMinor: 500_000n, grants: { mock_credits: 1 }, idempotencyKey: "k",
     });
-    expect(await service.getOrders(database.db, admin)).toMatchObject([
+    expect((await service.getOrders(database.db, admin)).orders).toMatchObject([
       { email: "student@example.test", product: "Mock pack", amountMinor: 500_000, status: "pending" },
     ]);
     expect((await service.getOverview(database.db, admin)).people).toMatchObject({ pendingOrders: 1, paidOrders: 0 });

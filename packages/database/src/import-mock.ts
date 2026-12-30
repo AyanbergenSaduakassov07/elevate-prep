@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import type { DatabaseTransaction } from "./repositories/content.ts";
+import { auditLogs } from "./schema/audit.ts";
 import {
   examQuestionSets, examSections, examTemplates, examVersions, questionOptions,
   questions, questionVersions, subjects, topics,
@@ -86,6 +87,13 @@ export async function archiveReplaced(tx: DatabaseTransaction, templateId: strin
   ));
 }
 
+/** The import command has no signed-in actor. */
+function audit(
+  tx: DatabaseTransaction, action: string, targetType: string, targetId: string, change: { before?: unknown; after: unknown },
+) {
+  return tx.insert(auditLogs).values({ actorRole: "cli", action, targetType, targetId, ...change });
+}
+
 /**
  * Publishes a mock as free or paid. Importing the same file again only applies that choice; changed content needs a
  * higher mock.version, which replaces the live one (running attempts keep the version they started).
@@ -98,21 +106,28 @@ export async function importMock(
   return db.transaction(async (tx) => {
     await tx.insert(examTemplates).values({ code: mock.id, title: mock.title, mode: "cardiff_mock", isFree })
       .onConflictDoNothing({ target: examTemplates.code });
-    const [template] = await tx.select({ id: examTemplates.id }).from(examTemplates)
+    const [template] = await tx.select({ id: examTemplates.id, isFree: examTemplates.isFree }).from(examTemplates)
       .where(eq(examTemplates.code, mock.id)).for("update");
-    await tx.update(examTemplates).set({ isFree }).where(eq(examTemplates.id, template!.id));
-    const versions = await tx.select({ id: examVersions.id, no: examVersions.versionNo }).from(examVersions)
-      .where(eq(examVersions.templateId, template!.id));
+    if (template!.isFree !== isFree) {
+      await tx.update(examTemplates).set({ isFree }).where(eq(examTemplates.id, template!.id));
+      await audit(tx, "exam.access", "exam_template", template!.id, { before: { isFree: template!.isFree }, after: { isFree } });
+    }
+    const versions = await tx.select({ id: examVersions.id, no: examVersions.versionNo, status: examVersions.status })
+      .from(examVersions).where(eq(examVersions.templateId, template!.id));
     const same = versions.find((v) => v.no === mock.version);
     if (same) {
+      if (same.status === "archived") throw new Error(`Version ${mock.version} is archived: raise mock.version`);
       const incoming = sections.flatMap((s) => s.items.map((i) => i.hash)).join();
       if (await storedHashes(tx, same.id) !== incoming) throw new Error(`Version ${mock.version} already differs: raise mock.version`);
       return { versionId: same.id, created: false };
     }
     if (versions.some((v) => v.no > mock.version)) throw new Error("A newer version is already imported");
     await tx.update(examTemplates).set({ title: mock.title }).where(eq(examTemplates.id, template!.id));
-    await tx.update(examVersions).set({ status: "archived" })
-      .where(and(eq(examVersions.templateId, template!.id), eq(examVersions.status, "published")));
+    const replaced = await tx.update(examVersions).set({ status: "archived" })
+      .where(and(eq(examVersions.templateId, template!.id), eq(examVersions.status, "published"))).returning({ id: examVersions.id });
+    for (const { id } of replaced) {
+      await audit(tx, "exam.archive", "exam_version", id, { before: { status: "published" }, after: { status: "archived" } });
+    }
     const count = (id: "MATH" | "CT") => content.questions.filter((q) => q.section === id && q.kind === "MCQ").length;
     const [version] = await tx.insert(examVersions).values({
       templateId: template!.id, versionNo: mock.version,
@@ -135,6 +150,7 @@ export async function importMock(
     }
     await tx.update(examVersions).set({ status: "published" }).where(eq(examVersions.id, version!.id));
     await archiveReplaced(tx, template!.id);
+    await audit(tx, "exam.publish", "exam_version", version!.id, { after: { code: mock.id, versionNo: mock.version, isFree } });
     return { versionId: version!.id, created: true };
   });
 }
