@@ -1,4 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Readiness } from "../features/mocks/Readiness";
+import { loadMock, mockStates } from "../features/mocks/states";
 
-export const Route = createFileRoute("/mocks/$mockId/readiness")({ component: Readiness });
+export const Route = createFileRoute("/mocks/$mockId/readiness")({
+  loader: loadMock,
+  component: () => {
+    const mock = Route.useLoaderData();
+    return <Readiness key={mock.id} mock={mock} />;
+  },
+  ...mockStates,
+});
