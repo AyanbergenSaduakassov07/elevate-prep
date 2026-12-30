@@ -1,0 +1,10 @@
+# Phase 3: finish and polish everything (user order, 2026-12-30 evening)
+
+"Finish off everything, front end, back end. Full polish of the website. Add all the gamification animations borrowed from Khan Academy, Duolingo and others. Add payment: press the Kaspi button, it takes you to your own Kaspi.kz app and you pay, like in Yandex food ordering. Make the remaining decisions yourself."
+
+Read your handoff first. Keep your own context small: delegate to subagents, Codex and free agents (never give content/private to free models).
+
+1. Finish every open backend and frontend item until the journey in DIRECTIVE section 16 works end to end.
+2. Gamification with real server data: XP gain, level-up, streak flame, achievement unlock, mastery rings, daily goal, path/skill map, results celebration. Original art and motion (no copied mascots or assets), CSS or Motion, reduced-motion support, nothing inside exam mode. Follow docs/research/motion-design.md and gamification-system.md.
+3. Kaspi checkout: research first how Kaspi payment works inside apps like Yandex Go/Eats and what Kaspi offers merchants (official sources). Build the flow: one button, on phones open the Kaspi app by the officially supported link, on desktop show QR, waiting screen, server-side confirmation, entitlement, failure and timeout states. There are no merchant credentials, so it runs on the mock provider behind a KaspiProvider adapter, clearly labelled as test mode; real charging stays disabled. Invent no Kaspi endpoints or deep-link schemes; mark unknowns. Write docs/notes/kaspi-onboarding.md with what the client must obtain (merchant account, contract, API access) and whether one-tap saved-payment charging is actually offered.
+4. Full polish pass on every screen at 1440px and 390px with ui-ux-pro-max and stop-slop: spacing, type, empty/loading/error states, accessibility. Then independent review, fix, repeat.
