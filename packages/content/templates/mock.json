@@ -1,0 +1,17 @@
+{
+  "format": "elevate-content/1",
+  "mock": {
+    "id": "example-mock",
+    "title": "Example mock",
+    "version": 1,
+    "status": "draft",
+    "sections": [
+      { "id": "MATH", "minutes": 45 },
+      { "id": "CT", "minutes": 45 }
+    ]
+  },
+  "passages": [
+    { "id": "p1", "title": "Library hours", "body": "The library opened for longer in March. Borrowing rose in April." }
+  ],
+  "questions": []
+}
