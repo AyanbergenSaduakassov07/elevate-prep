@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { answerOf, formatClock, newAttempt, reduce, type Action, type Attempt } from "./attempt";
+import { answerOf, formatClock, newAttempt, reduce, reissue, type Action, type Attempt } from "./attempt";
 
 const run = (a: Attempt, ...actions: Action[]) => actions.reduce((s, x) => reduce(s, x, 2), a);
 const saved = { position: 1, selectedLabel: "B", openText: null, flagged: true, eliminated: ["C"] };
@@ -27,4 +27,12 @@ test("navigation stays inside the section", () => {
   const a = newAttempt(1, [], []);
   expect(run(a, { type: "goto", index: 2 })).toBe(a);
   expect(formatClock(61_000)).toBe("1:01");
+});
+
+test("after a takeover only ops the other device did not answer are resent, as new writes", () => {
+  const op = (position: number, sectionPosition = 1) => ({ ...saved, position, sectionPosition, opId: `old-${position}`, clientSeq: position });
+  const server = [saved, { ...saved, position: 2, selectedLabel: null }];
+  const resent = reissue([op(1), op(2), op(3), op(4, 2)], 1, server, 10);
+  expect(resent.map((o) => [o.position, o.clientSeq])).toEqual([[2, 11], [3, 12]]);
+  expect(resent.some((o) => o.opId.startsWith("old-"))).toBe(false);
 });

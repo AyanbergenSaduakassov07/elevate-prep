@@ -7,5 +7,6 @@ export interface Profile { readonly fullName: string; readonly email: string; re
 export const TIME_ZONES = ["Asia/Almaty", "Asia/Aqtau", "Asia/Aqtobe", "Asia/Atyrau", "Asia/Oral", "Asia/Qostanay", "Asia/Qyzylorda", "Europe/London"] as const;
 
 export const profileErrors = (p: Profile) => ({
-  fullName: p.fullName.trim() ? undefined : "Enter your name.",
+  // 100 is what storeProfile accepts; the auth rename alone would take more.
+  fullName: !p.fullName.trim() ? "Enter your name." : p.fullName.trim().length > 100 ? "Use at most 100 characters." : undefined,
 });

@@ -47,6 +47,17 @@ export function newAttempt(
   return { phase: "question", index: 0, answers, flags, eliminated, notes: marks.notes, highlights: marks.highlights };
 }
 
+/**
+ * Ops refused after a takeover, rewritten as new writes. A question the server already holds an
+ * answer for keeps it: replaying over it could undo what the other device did.
+ */
+export function reissue(refused: readonly AnswerOp[], section: number, saved: readonly SavedAnswer[], lastSeq: number): AnswerOp[] {
+  const answered = new Set(saved.filter((a) => (a.selectedLabel ?? a.openText) !== null).map((a) => a.position));
+  return refused
+    .filter((op) => op.sectionPosition === section && !answered.has(op.position))
+    .map((op, i) => ({ ...op, clientSeq: lastSeq + 1 + i, opId: crypto.randomUUID() }));
+}
+
 export function answerOf(a: Attempt, section: number, question: ExamQuestionView): SavedAnswer {
   const value = a.answers[question.id] ?? null;
   return {
