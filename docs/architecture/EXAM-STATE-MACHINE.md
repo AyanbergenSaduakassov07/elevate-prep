@@ -104,7 +104,7 @@ SELECT * FROM attempts WHERE id = $1 FOR UPDATE;          -- serialises writers 
 -- checks: owner (from session), status, lease_epoch + token hash, deadline
 -- for each op in clientSeq order:
 --   INSERT INTO attempt_events (attempt_id, op_id, ...) ... ON CONFLICT (attempt_id, op_id) DO NOTHING RETURNING id
---   if conflict and stored outcome exists -> replay that outcome, do not re-apply
+--   if conflict and stored outcome is applied/stale/rejected_expired -> replay it; otherwise re-evaluate and update
 --   if clientSeq <= attempt.last_client_seq -> outcome 'stale' (or idempotent replay by op_id)
 --   if now >= deadline -> finalize('timeout'), reject remaining ops 'rejected_expired'
 --   upsert attempt_answers only when op.clientSeq > existing row.client_seq; set server_rev = server_rev + 1
@@ -125,7 +125,9 @@ UNVERIFIED), so a retried request after a lost response returns the original out
 - Ordering key is `(lease_epoch, client_seq)`. A write from an older epoch is `rejected_lease` regardless of seq.
 - Within the current epoch, an op with `clientSeq <= attempt.last_client_seq` that is not a known `opId` is `stale`.
   A lower seq can never overwrite a newer answer; the server returns the stored answer so the client can converge.
-- Known `opId` always returns its recorded outcome, even if seq now looks stale (idempotent replay, protects retries).
+- A known `opId` with a final outcome (`applied`, `stale`, `rejected_expired`) returns it unchanged, even if seq now
+  looks stale (idempotent replay, protects retries). `rejected_lease` and `rejected_closed` are not final (the client
+  can re-attach, or a suspended attempt can resume): a retry is evaluated again and the event row is updated.
 - Gaps are allowed: if ops 5 and 7 arrive without 6, 7 is applied and `last_client_seq = 7`; when 6 arrives later it is
   `stale` (7 was the candidate's later intent). This is the conflict policy: **last accepted server sequence wins**;
   the server never merges two answers. The losing tab's op is dropped and the UI shows the server value.

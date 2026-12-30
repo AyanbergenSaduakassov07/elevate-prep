@@ -83,8 +83,9 @@ export async function getResult(db: DatabaseReader, userId: string, attemptId: s
 }
 
 export async function getDatabaseTime(db: DatabaseReader): Promise<Date> {
-  const response = await db.execute<{ server_time: Date }>(sql`select clock_timestamp() as server_time`);
-  return response.rows[0]!.server_time;
+  // Raw execute returns timestamptz unparsed, so ask for epoch milliseconds instead.
+  const response = await db.execute<{ ms: string }>(sql`select extract(epoch from clock_timestamp()) * 1000 as ms`);
+  return new Date(Number(response.rows[0]!.ms));
 }
 
 export interface StartAttemptInput {
@@ -278,7 +279,10 @@ async function saveAnswer(
   tx: DatabaseTransaction, userId: string, attemptId: string, input: SaveAnswerInput,
 ): Promise<SaveAnswerResult> {
   const prior = await getAttemptEvent(tx, userId, attemptId, input.opId);
-  if (prior) return { outcome: prior.outcome, replayed: true };
+  // A lease or closed-section rejection can stop applying, so only final outcomes are replayed.
+  if (prior && prior.outcome !== "rejected_lease" && prior.outcome !== "rejected_closed") {
+    return { outcome: prior.outcome, replayed: true };
+  }
   const outcome = await answerOutcome(tx, userId, attemptId, input);
   if (outcome === "invalid_answer") return { outcome, replayed: false };
   const { sectionPosition, questionPosition, selectedLabel, openText, flagged, eliminated, clientSeq } = input;
@@ -293,10 +297,13 @@ async function saveAnswer(
     await tx.update(attempts).set({ lastClientSeq: clientSeq, updatedAt: sql`clock_timestamp()` })
       .where(owner(userId, attemptId));
   }
-  await tx.insert(attemptEvents).values({
-    attemptId, opId: input.opId, type: "answer", outcome, leaseEpoch: input.leaseEpoch, clientSeq,
-    payload: { sectionPosition, questionPosition },
-  });
+  const event = { outcome, leaseEpoch: input.leaseEpoch, clientSeq, payload: { sectionPosition, questionPosition } };
+  await tx.insert(attemptEvents).values({ ...event, attemptId, opId: input.opId, type: "answer" })
+    .onConflictDoUpdate({
+      target: [attemptEvents.attemptId, attemptEvents.opId],
+      set: { ...event, receivedAt: sql`clock_timestamp()` },
+      setWhere: inArray(attemptEvents.attemptId, belongsTo(tx, userId, attemptId)),
+    });
   return { outcome, replayed: false };
 }
 

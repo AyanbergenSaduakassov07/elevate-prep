@@ -15,7 +15,8 @@ import { seedDemoExam } from "./seed.ts";
 import { examQuestionSets, examVersions, questionOptions } from "./schema/content.ts";
 
 import {
-  getAttempt, getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getResult, startAttempt, withOwnedAttempt,
+  getAttempt, getAttemptAnswerKeys, getAttemptAnswers, getAttemptEvent, getAttemptQuestions, getDatabaseTime, getResult,
+  startAttempt, withOwnedAttempt,
 } from "./repositories/attempts.ts";
 import { createMockOrder, listEntitlements, settleMockOrder } from "./repositories/payments.ts";
 import { attemptSections } from "./schema/exam.ts";
@@ -182,6 +183,54 @@ test("mock checkout snapshots purchases and grants credits once", async () => {
   })));
   assert.deepEqual(starts.map((result) => result.kind).sort(), ["already_open", "started"]);
   assert.equal((await listEntitlements(db, userId))[0]?.creditsUsed, 1);
+});
+
+const zeroScore = {
+  scoringSpecVersion: 1, mathCorrect: 0, mathTotal: 30, ctCorrect: 0, ctTotal: 33,
+  mathPct: "0", ctPct: "0", combinedPct: "0", perTopic: {},
+};
+
+test("a candidate or admin can finalize before the deadline", async () => {
+  assert.ok(isolated);
+  const { db } = isolated;
+  const versionId = await seedDemoExam(db);
+  for (const reason of ["candidate", "admin"] as const) {
+    const userId = await createStudent(`ontime_${reason}`);
+    const start = await startAttempt(db, userId, { examVersionId: versionId });
+    assert.ok(start.kind === "started");
+    const result = await withOwnedAttempt(db, userId, start.attempt.id, (writer) => writer.finalize(reason, zeroScore));
+    assert.ok(result);
+    const stored = await getAttempt(db, userId, start.attempt.id);
+    assert.equal(stored?.submitReason, reason);
+    assert.ok(stored?.submittedAt instanceof Date);
+    assert.ok(stored.submittedAt < start.section.deadlineAt);
+  }
+  assert.ok(await getDatabaseTime(db) instanceof Date);
+});
+
+test("a save rejected for lease or closed section is re-evaluated on retry", async () => {
+  assert.ok(isolated);
+  const { db } = isolated;
+  const userId = await createStudent("retry");
+  const start = await startAttempt(db, userId, {
+    examVersionId: await seedDemoExam(db), leaseTokenHash: Buffer.alloc(32, 1),
+  });
+  assert.ok(start.kind === "started");
+  const attemptId = start.attempt.id;
+  const op = {
+    opId: randomUUID(), leaseEpoch: 1, leaseTokenHash: Buffer.alloc(32, 9), clientSeq: 1n,
+    sectionPosition: 1, questionPosition: 1, selectedLabel: "A", openText: null, flagged: false, eliminated: [],
+  };
+  const save = (input: typeof op) => withOwnedAttempt(db, userId, attemptId, (writer) => writer.saveAnswer(input));
+  const good = { ...op, leaseTokenHash: Buffer.alloc(32, 1) };
+  assert.deepEqual(await save(op), { outcome: "rejected_lease", replayed: false });
+  await withOwnedAttempt(db, userId, attemptId, (writer) => writer.updateState({ status: "suspended" }));
+  assert.deepEqual(await save(good), { outcome: "rejected_closed", replayed: false });
+  await withOwnedAttempt(db, userId, attemptId, (writer) => writer.updateState({ status: "in_progress" }));
+  assert.deepEqual(await save(good), { outcome: "applied", replayed: false });
+  assert.deepEqual(await save(good), { outcome: "applied", replayed: true });
+  assert.equal((await getAttemptEvent(db, userId, attemptId, op.opId))?.outcome, "applied");
+  assert.equal((await getAttemptAnswers(db, userId, attemptId))?.[0]?.selectedLabel, "A");
 });
 
 test("an archived snapshot is resumable, and late resume keeps the scheduled section deadline", async () => {
