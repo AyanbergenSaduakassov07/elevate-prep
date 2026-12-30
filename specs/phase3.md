@@ -29,3 +29,6 @@ Students can restart or retake the mock whenever they want, from the dashboard, 
 
 ## User request: run the full swarm (Claude only)
 Split the open items into parallel lanes, one Claude worker per git worktree with its own files: (a) onboarding, exam date and countdown; (b) retake/restart; (c) gamification animations; (d) Kaspi flow; (e) demo-data removal and walkthrough bugs; (f) production readiness. You coordinate and merge one lane at a time, rerun typecheck, tests, build and e2e, and have a different agent review each lane. Do (e) before lanes that touch the same screens. Watch the 5-hour quota: checkpoint before it runs out.
+
+## User request: Claude redoes the free agents' work
+Lane (g): Claude workers take over everything the free agents did not finish or did badly. Audit the screens they built (ui-public, ui-student, ui-results, ui-practice, ui-admin, merged without independent review) and rewrite weak parts. Check that nothing planned for be-learning, be-payments or motion is still missing. Uncommitted notes sit in the exam and ui-admin worktrees; read them before discarding anything.
