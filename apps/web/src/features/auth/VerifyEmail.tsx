@@ -19,8 +19,8 @@ export function VerifyEmail() {
 
   if (!failed && search.changed !== undefined) {
     return (
-      <AuthPage title="Link accepted" lead="If you just approved an email change from your old address, now open the link we sent to the new one. If this was that second link, log in with your new address from now on.">
-        <LinkButton to="/dashboard">Continue</LinkButton>
+      <AuthPage title="Link accepted" lead="If you just approved an email change from your old address, now open the link we sent to the new one. If this was that second link, you have been signed out everywhere: log in with your new address.">
+        <LinkButton to="/login">Log in</LinkButton>
       </AuthPage>
     );
   }

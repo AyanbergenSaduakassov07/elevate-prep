@@ -18,3 +18,9 @@ export function levelFor(pathname: string): Level | null {
 }
 
 export const allows = (role: string | null | undefined, level: Level) => ROLES[level].includes(role ?? "");
+
+/** Pages a candidate may open before choosing an exam date: the two places to choose it. */
+const UNDATED = new Set(["/onboarding", "/settings"]);
+
+export const needsExamDate = (pathname: string) =>
+  levelFor(pathname) === "student" && !UNDATED.has(pathname.replace(/\/+$/, "").toLowerCase());

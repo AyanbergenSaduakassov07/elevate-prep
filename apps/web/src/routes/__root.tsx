@@ -7,14 +7,14 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import { guard } from "../data/api";
-import { levelFor } from "../lib/access";
+import { levelFor, needsExamDate } from "../lib/access";
 import appCss from "../styles/app.css?url";
 
 export const Route = createRootRoute({
   // One gate for every screen; each server function still checks the session itself.
   beforeLoad: async ({ location }) => {
     const level = levelFor(location.pathname);
-    if (level) await guard({ data: level });
+    if (level) await guard({ data: { level, dated: needsExamDate(location.pathname) } });
   },
   head: () => ({
     meta: [

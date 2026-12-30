@@ -102,7 +102,7 @@ export type StartAttemptResult =
 /** A mock that is not free costs one credit, spent in the same transaction that creates the attempt. */
 export async function startAttempt(db: Database, userId: string, input: StartAttemptInput): Promise<StartAttemptResult> {
   return db.transaction(async (tx) => {
-    const [account] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
+    const [account] = await tx.select({ id: user.id }).from(user).where(and(eq(user.id, userId), eq(user.banned, false))).for("no key update");
     if (!account) return { kind: "unavailable" };
     const [existing] = await tx.select().from(attempts).where(and(
       eq(attempts.userId, userId), eq(attempts.examVersionId, input.examVersionId),

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { links, open, password, registerAndLogIn } from "./helpers.ts";
+import { links, open, password, register, registerAndLogIn } from "./helpers.ts";
 
 test("exam date is required once, saved, shown as a countdown and changeable", async ({ page }) => {
   const email = `o-${randomUUID()}@example.test`;
@@ -21,6 +21,22 @@ test("exam date is required once, saved, shown as a countdown and changeable", a
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
+});
+
+test("a student without a date is asked from any student page", async ({ page }) => {
+  const email = `u-${randomUUID()}@example.test`;
+  await register(page, email);
+  await open(page, "/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  for (const path of ["/mocks", "/practice/mixed-math", "/exam/fixture-mock"]) {
+    await open(page, path);
+    await expect(page, path).toHaveURL(/\/onboarding/);
+  }
+  await open(page, "/settings");
+  await expect(page).toHaveURL(/\/settings/);
 });
 
 test("changing the email sends the approval to the old address; deleting the account locks it", async ({ page }) => {

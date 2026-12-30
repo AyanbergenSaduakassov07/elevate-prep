@@ -14,7 +14,6 @@ export interface Dashboard {
   readonly mocks: readonly Mock[];
   readonly totals: Totals;
   readonly examDate: ExamDate | null;
-  readonly isCandidate: boolean;
 }
 
 export const weakestTopics = (topics: readonly Topic[], count = 3) => topics.toSorted((a, b) => a.mastery - b.mastery).slice(0, count);

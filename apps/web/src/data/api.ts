@@ -2,7 +2,7 @@
 import { getDb } from "@elevate/database";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { notFound } from "@tanstack/react-router";
+import { notFound, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { EXAM_DATES } from "./exam-date";
 import { TIME_ZONES } from "../features/account/data";
@@ -32,8 +32,12 @@ const lease = attempt.extend({ leaseToken: z.string().min(1).max(100), leaseEpoc
 const ops = z.array(op).max(100);
 
 export const guard = createServerFn({ method: "GET" })
-  .validator(z.enum(["student", "staff", "admin"]))
-  .handler(async ({ data }) => void await requireUser(data));
+  .validator(z.object({ level: z.enum(["student", "staff", "admin"]), dated: z.boolean() }))
+  .handler(async ({ data }) => {
+    const user = await requireUser(data.level);
+    // Staff accounts are not candidates, so they are never asked for a date.
+    if (data.dated && user.role === "student" && !(await profile.getProfile(getDb(), user.id)).examDate) throw redirect({ to: "/onboarding" });
+  });
 
 export const getMe = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireUser();
@@ -96,8 +100,6 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     firstName: user.name.split(" ")[0] ?? user.name, attempts, topics,
     mocks: await results.getMocks(db, user.id), totals: await progress.getTotals(db, user.id),
     examDate: (await profile.getProfile(db, user.id)).examDate,
-    // Staff accounts are not candidates, so they are never asked for a date.
-    isCandidate: user.role === "student",
   };
 });
 

@@ -20,6 +20,12 @@ export async function open(page: Page, path: string) {
 }
 
 export async function registerAndLogIn(page: Page, email: string) {
+  await register(page, email);
+  await logInAndChooseDate(page, email);
+}
+
+/** A verified account that has not logged in yet. */
+export async function register(page: Page, email: string) {
   await open(page, "/register");
   await page.getByLabel("Name").fill("Test Candidate");
   await page.getByLabel("Email").fill(email);
@@ -31,7 +37,9 @@ export async function registerAndLogIn(page: Page, email: string) {
   await expect.poll(() => links().find((m) => m.to === email && m.kind === "verify")?.url).toBeTruthy();
   await open(page, links().find((m) => m.to === email)!.url);
   await expect(page).toHaveURL(/verify-email\?verified=true/);
+}
 
+async function logInAndChooseDate(page: Page, email: string) {
   await open(page, "/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

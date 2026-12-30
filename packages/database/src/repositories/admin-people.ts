@@ -8,6 +8,7 @@ import { entitlements, orders, products } from "../schema/payments.ts";
 import type { AdminResult } from "./admin-content.ts";
 import { writeAudit, type Actor } from "./audit.ts";
 import type { DatabaseReader } from "./content.ts";
+import { notDeleted } from "./profiles.ts";
 
 /** The entitlement kind of an attempt granted by hand. */
 export const GRANT_KIND = "mock_attempt";
@@ -22,7 +23,7 @@ export async function getAdminCounts(db: DatabaseReader) {
     inReview: sql<number>`count(*) filter (where ${latest.status} = 'review')::int`,
   }).from(latest);
   const [exams] = await db.select({ n: count() }).from(examVersions).where(eq(examVersions.status, "published"));
-  const [users] = await db.select({ n: count() }).from(user);
+  const [users] = await db.select({ n: count() }).from(user).where(notDeleted);
   const [submitted] = await db.select({ n: count() }).from(attempts).where(eq(attempts.status, "submitted"));
   const [money] = await db.select({
     paid: sql<number>`count(*) filter (where ${orders.status} = 'paid')::int`,
@@ -41,7 +42,7 @@ export async function listUsers(db: DatabaseReader) {
   const users = await db.select({
     id: user.id, name: user.name, email: user.email, role: user.role,
     emailVerified: user.emailVerified, banned: user.banned, createdAt: user.createdAt,
-  }).from(user).orderBy(desc(user.createdAt)).limit(LIMIT);
+  }).from(user).where(notDeleted).orderBy(desc(user.createdAt)).limit(LIMIT);
   if (users.length === 0) return [];
   const owned = await db.select().from(entitlements).where(inArray(entitlements.userId, users.map((u) => u.id)));
   return users.map((u) => ({ ...u, entitlements: owned.filter((e) => e.userId === u.id) }));
