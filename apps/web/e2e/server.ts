@@ -1,4 +1,5 @@
 /** Serves the built app against a fresh database holding only the fictional fixture mock. */
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
 import { importMock } from "@elevate/database";
@@ -10,6 +11,8 @@ const parsed = parseContent(fixtureMock(), fileURLToPath(new URL(".", import.met
 if (!parsed.ok) throw new Error("The fixture mock is invalid");
 await importMock(database.db, parsed.content);
 process.env.DATABASE_URL = database.url;
+// The specs move deadlines in this throwaway database instead of waiting an hour.
+writeFileSync(process.env.E2E_DATABASE_FILE!, database.url, { mode: 0o600 });
 
 const server = await preview({ root: fileURLToPath(new URL("..", import.meta.url)), preview: { port: Number(process.env.PORT), strictPort: true } });
 server.printUrls();

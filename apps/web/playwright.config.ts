@@ -7,6 +7,7 @@ const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
 // Workers re-read this file, so the path is chosen once and passed on through the environment.
 process.env.MAIL_LOG_FILE ??= join(tmpdir(), `elevate-e2e-mail-${randomUUID()}.jsonl`);
+process.env.E2E_DATABASE_FILE ??= join(tmpdir(), `elevate-e2e-db-${randomUUID()}`);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,6 +25,7 @@ export default defineConfig({
       // The production build refuses the log mail sender without this.
       ALLOW_LOG_MAIL: "true",
       MAIL_LOG_FILE: process.env.MAIL_LOG_FILE,
+      E2E_DATABASE_FILE: process.env.E2E_DATABASE_FILE,
     },
   },
 });

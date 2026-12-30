@@ -36,6 +36,7 @@ export function useExam(mockId: string) {
   const [now, setNow] = useState(() => Date.now());
   const [saved, setSaved] = useState(true);
   const [synced, setSynced] = useState(true);
+  const [finishFailed, setFinishFailed] = useState(false);
   const started = useRef(false);
   const lease = useRef<Lease | null>(null);
   const attemptId = useRef("");
@@ -52,7 +53,17 @@ export function useExam(mockId: string) {
   const marksKey = (section: number) => `elevate.marks.${attemptId.current}.${section}`;
   const persist = () => setSaved(write(outboxKey(), outbox.current));
 
+  /** Another tab owns the attempt now. Replaying our refused answers later would overwrite its newer ones. */
+  const takenOver = useCallback(() => {
+    const mine = new Set(Object.values(outbox.current).map((op) => op.opId));
+    const stored = Object.entries(read<Record<string, AnswerOp>>(outboxKey(), {}));
+    write(outboxKey(), Object.fromEntries(stored.filter(([, op]) => !mine.has(op.opId))));
+    outbox.current = {};
+    setProblem("lease");
+  }, []);
+
   const load = useCallback((next: ExamState) => {
+    setFinishFailed(false);
     attemptId.current = next.attemptId;
     if (next.phase === "break" || next.phase === "question") offset.current = next.serverNow - Date.now();
     if (next.phase === "question") {
@@ -74,11 +85,12 @@ export function useExam(mockId: string) {
 
   const flush = useCallback(async () => {
     const ops = Object.values(outbox.current).slice(0, 100);
-    if (busy.current || !lease.current || ops.length === 0) return;
+    if (busy.current || !lease.current) return;
+    if (ops.length === 0) return setSynced(true);
     busy.current = true;
     try {
       const result = await saveExamAnswers({ data: { attemptId: attemptId.current, ...lease.current, ops } });
-      if (!result.ok) return setProblem("lease");
+      if (!result.ok) return takenOver();
       const acked = new Set(result.acked);
       outbox.current = Object.fromEntries(Object.entries(outbox.current).filter(([, op]) => !acked.has(op.opId)));
       persist();
@@ -90,7 +102,7 @@ export function useExam(mockId: string) {
     } finally {
       busy.current = false;
     }
-  }, [refresh]);
+  }, [refresh, takenOver]);
 
   const open = useCallback(async () => {
     setProblem(null);
@@ -165,21 +177,22 @@ export function useExam(mockId: string) {
     const live = current.current;
     if (!live || !lease.current) return;
     clearTimeout(timer.current);
+    setFinishFailed(false);
     try {
       const next = await finishExamSection({ data: {
         attemptId: attemptId.current, ...lease.current, position: live.state.section.position,
         ops: Object.values(outbox.current).slice(0, 100),
       } });
-      if (next.phase === "lease") return setProblem("lease");
+      if (next.phase === "lease") return takenOver();
       outbox.current = {};
       persist();
       setSynced(true);
       load(next);
     } catch (error) {
       console.error("could not finish the section", error);
-      setSynced(false);
+      setFinishFailed(true);
     }
-  }, [load]);
+  }, [load, takenOver]);
 
-  return { state, attempt, problem, remaining, saved, synced, dispatch, finish, open };
+  return { state, attempt, problem, remaining, saved, synced, finishFailed, dispatch, finish, open };
 }

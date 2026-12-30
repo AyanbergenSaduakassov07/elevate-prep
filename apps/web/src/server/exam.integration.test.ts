@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock, schema } from "@elevate/database";
+import { importMock, schema, seedDemoExam } from "@elevate/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, fixtureKeys, fixtureMock } from "../../test/support";
 import type { AnswerOp, ExamState, Lease } from "../data/types";
 import { finishSection, getExamState, saveExamAnswers, startExam } from "./exam";
+import { getProfile, saveProfile } from "./profile";
 import { getAnalytics, getAttempts, getMocks, getReview } from "./results";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -52,6 +53,22 @@ const expire = (attemptId: string, secondsAgo = 1) => database.pool.query(
   `update attempt_sections set started_at = clock_timestamp() - interval '3 hours',
      deadline_at = clock_timestamp() - make_interval(secs => $2)
    where attempt_id = $1 and completed_at is null`, [attemptId, secondsAgo]);
+
+describe("catalog and profile", () => {
+  it("lists the seeded fixture last and marks it as a demo", async () => {
+    await seedDemoExam(database.db);
+    const mocks = await getMocks(database.db, await student("catalog"));
+    expect(mocks.map((m) => [m.id, m.demo])).toEqual([["fixture-mock", false], ["fictional-fixture-v1", true]]);
+  });
+
+  it("stores the preferred name and time zone", async () => {
+    const userId = await student("profile");
+    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Almaty" });
+    await saveProfile(database.db, userId, { displayName: "Dana", timeZone: "Asia/Oral" });
+    await saveProfile(database.db, userId, { displayName: "Dana", timeZone: "Asia/Aqtau" });
+    expect(await getProfile(database.db, userId)).toEqual({ timeZone: "Asia/Aqtau" });
+  });
+});
 
 describe("import", () => {
   it("is repeatable and refuses changed content under the same version", async () => {

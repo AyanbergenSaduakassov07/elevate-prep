@@ -1,6 +1,6 @@
 /** Read side: catalog, history, results, review and analytics for one user. */
 import {
-  getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, listAttemptSummaries,
+  DEMO_EXAM_CODE, getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, listAttemptSummaries,
   listPublishedExams, listTopics, type Database,
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
@@ -22,7 +22,7 @@ const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? 
 
 export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
   const mine = await summaries(db, userId);
-  return (await listPublishedExams(db)).map((exam) => {
+  const mocks = (await listPublishedExams(db)).map((exam) => {
     const attempts = mine.filter((a) => a.code === exam.code);
     const sections = exam.sections.map((s) => ({ name: s.title, questions: s.questions, minutes: Math.round(s.durationSeconds / 60) }));
     return {
@@ -33,8 +33,10 @@ export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
       status: attempts.some((a) => a.status === "submitted") ? "completed" : "not_started",
       openAttempt: attempts.some((a) => isOpen(a.status)),
       sections,
-    };
+      demo: exam.code === DEMO_EXAM_CODE,
+    } satisfies Mock;
   });
+  return mocks.toSorted((a, b) => Number(a.demo) - Number(b.demo));
 }
 
 /** Submitted attempts, newest first. */

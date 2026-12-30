@@ -49,7 +49,7 @@ function Exam({ mockId }: { mockId: string }) {
   if (problem === "lease") {
     return (
       <Gate title="Open in another tab">
-        <p className="mt-2 text-muted">This attempt was opened somewhere else. Continue there, or take over here with the latest saved answers.</p>
+        <p className="mt-2 text-muted">This attempt was opened somewhere else. Continue there, or take over here with the latest saved answers. Changes made in this tab after that are not saved.</p>
         <Button className="mt-4" onClick={() => window.location.reload()}>Continue here</Button>
       </Gate>
     );
@@ -150,7 +150,7 @@ function useShortcuts(question: ExamQuestionView | undefined, attempt: Attempt, 
 }
 
 function Shell({ session, exam, attempt }: { session: Session; exam: Running; attempt: Attempt }) {
-  const { dispatch, saved, synced, remaining } = session;
+  const { dispatch, saved, synced, finishFailed, remaining } = session;
   const { title, questions } = exam;
   const [studentName, setStudentName] = useState("");
   useEffect(() => void getMe().then((me) => setStudentName(me.name)), []);
@@ -199,8 +199,8 @@ function Shell({ session, exam, attempt }: { session: Session; exam: Running; at
       <p className="border-y-2 border-dashed border-cornflower bg-slate px-3 py-1 text-center text-xs font-semibold tracking-wide text-cream">
         {title} · practice mock · not the official test
       </p>
-      <p role="status" className={online && saved && synced ? "sr-only" : "bg-warn-bg px-4 py-2 text-center text-sm font-semibold text-warn"}>
-        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device and sent when you reconnect." : !synced ? "Saving failed. Retrying…" : ""}
+      <p role="status" className={online && saved && synced && !finishFailed ? "sr-only" : "bg-warn-bg px-4 py-2 text-center text-sm font-semibold text-warn"}>
+        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device and sent when you reconnect." : finishFailed ? "The section was not finished. Try again." : !synced ? "Saving failed. Retrying…" : ""}
       </p>
 
       <main id="workspace" tabIndex={-1} className="min-h-0 flex-1" style={{ zoom: textSize / 100 }}>

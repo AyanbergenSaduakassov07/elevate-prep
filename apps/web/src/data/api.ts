@@ -3,9 +3,11 @@ import { getDb } from "@elevate/database";
 import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
+import { TIME_ZONES } from "../features/account/data";
 import { BANK } from "../server/demo-bank";
 import * as exam from "../server/exam";
 import * as practice from "../server/practice";
+import * as profile from "../server/profile";
 import * as results from "../server/results";
 import { requireUser } from "../server/session";
 
@@ -33,6 +35,15 @@ export const getMe = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireUser();
   return { name: user.name, email: user.email };
 });
+
+export const getSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  return { fullName: user.name, email: user.email, city: "", ...await profile.getProfile(getDb(), user.id) };
+});
+
+export const storeProfile = createServerFn({ method: "POST" })
+  .validator(z.object({ displayName: z.string().trim().min(1).max(100), timeZone: z.enum(TIME_ZONES) }))
+  .handler(async ({ data }) => profile.saveProfile(getDb(), (await requireUser()).id, data));
 
 export const startExam = createServerFn({ method: "POST" })
   .validator(z.object({ mockId: id }))

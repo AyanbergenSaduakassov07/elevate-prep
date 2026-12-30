@@ -23,7 +23,7 @@ pnpm install
 pnpm db:up
 pnpm --filter @elevate/database build
 pnpm db:migrate
-pnpm db:seed                                        # fictional practice exam, free
+pnpm db:seed                                        # optional: fictional demo exam, never suggested as a next step
 pnpm import:mock /absolute/path/to/mock.json        # elevate-content/1 file (or set MOCK_PATH), imported as free
 pnpm dev                                            # http://localhost:3000
 ```

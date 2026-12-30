@@ -30,7 +30,8 @@ const criticalThinking = z.object({
 type FixtureQuestion = z.infer<typeof mcq> | z.infer<typeof openQuestion>;
 export const topicCode = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const difficulty = { easy: 1, medium: 3, hard: 5 };
-const seedCode = "fictional-fixture-v1";
+/** The seeded exam is practice filler: the app never suggests it as a next step. */
+export const DEMO_EXAM_CODE = "fictional-fixture-v1";
 const paragraph = (value: string) => ({ type: "paragraph", content: [{ type: "text", text: value }] });
 export const document = (...paragraphs: string[]) => ({ type: "doc", content: paragraphs.map(paragraph) });
 
@@ -87,12 +88,12 @@ export async function seedDemoExam(db: Database): Promise<string> {
   const fixture = await loadFixture();
   return db.transaction(async (tx) => {
     const [template] = await tx.insert(examTemplates).values({
-      code: seedCode, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock", isFree: true,
+      code: DEMO_EXAM_CODE, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock", isFree: true,
     }).onConflictDoNothing({ target: examTemplates.code }).returning({ id: examTemplates.id });
     if (!template) {
       const [existing] = await tx.select({ id: examVersions.id }).from(examVersions)
         .innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))
-        .where(sql`${examTemplates.code} = ${seedCode} and ${examVersions.versionNo} = 1`);
+        .where(sql`${examTemplates.code} = ${DEMO_EXAM_CODE} and ${examVersions.versionNo} = 1`);
       if (!existing) throw new Error("Reserved fixture template exists without its initial version");
       return existing.id;
     }

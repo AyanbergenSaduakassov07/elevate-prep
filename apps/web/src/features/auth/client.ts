@@ -1,5 +1,7 @@
 /** The only place the app talks to authentication (Better Auth, served from /api/auth). */
 import { createAuthClient } from "better-auth/react";
+import { storeProfile } from "../../data/api";
+import type { TIME_ZONES } from "../account/data";
 
 export const AUTH_READY: boolean = true;
 export const VERIFY_CALLBACK = "/verify-email?verified=true";
@@ -58,6 +60,10 @@ export const auth: AuthClient = {
   requestPasswordReset: async ({ email }) => toResult(await client.requestPasswordReset({ email, redirectTo: RESET_REDIRECT })),
   resetPassword: async (input) => toResult(await client.resetPassword(input)),
   sendVerification: async ({ email }) => toResult(await client.sendVerificationEmail({ email, callbackURL: VERIFY_CALLBACK })),
-  // shortcut: only the name is stored; city, time zone and focus need a profile service.
-  saveProfile: async ({ preferredName }) => toResult(await client.updateUser({ name: preferredName })),
+  // shortcut: city and study focus are not stored: the schema has no column for them.
+  saveProfile: async ({ preferredName, timeZone }) => {
+    const renamed = toResult(await client.updateUser({ name: preferredName }));
+    if (renamed.ok) await storeProfile({ data: { displayName: preferredName, timeZone: timeZone as (typeof TIME_ZONES)[number] } });
+    return renamed;
+  },
 };

@@ -11,6 +11,12 @@ describe("student helpers", () => {
     const topics: Topic[] = [["a", 70], ["b", 10], ["c", 40], ["d", 20]].map(([id, mastery]) => ({ id: String(id), section: "MATH", name: String(id), mastery: Number(mastery), answered: 1 }));
     expect(weakestTopics(topics).map((t) => t.id)).toEqual(["b", "d", "c"]);
   });
+  it("never suggests the demo fixture unless it is already running", () => {
+    const demo = mock("demo", { demo: true });
+    expect(nextMock([demo])).toBeUndefined();
+    expect(nextMock([demo, mock("real", { status: "completed" })])?.id).toBe("real");
+    expect(nextMock([mock("demo", { demo: true, openAttempt: true })])?.id).toBe("demo");
+  });
   it("suggests a running mock, then an unfinished one, never a locked one", () => {
     const done = mock("done", { status: "completed" });
     const locked = mock("locked", { access: "locked" });

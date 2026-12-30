@@ -1,10 +1,10 @@
 import { Field, LinkButton, Select } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
+import { TIME_ZONES } from "../account/data";
 import { AuthForm, AuthPage } from "./AuthForm";
 import { auth } from "./client";
 import { compact, text } from "./validation";
 
-const TIME_ZONES = ["Asia/Almaty", "Asia/Aqtau", "Asia/Aqtobe", "Asia/Atyrau", "Asia/Oral", "Asia/Qostanay", "Asia/Qyzylorda"];
 const FOCUS = ["Both papers", ...EXAM_SPEC.sections.map((s) => s.name)];
 
 export function Onboarding() {
@@ -22,9 +22,9 @@ export function Onboarding() {
       >
         {(errors) => <>
           <Field label="What should we call you?" name="preferredName" autoComplete="given-name" required maxLength={60} error={errors.preferredName} />
-          <Field label="City (optional)" name="city" autoComplete="address-level2" maxLength={60} />
+          <Field label="City (optional)" name="city" autoComplete="address-level2" maxLength={60} hint="Not saved yet." />
           <Select label="Time zone" name="timeZone" options={TIME_ZONES} />
-          <Select label="Where do you want to start?" name="focus" options={FOCUS} />
+          <Select label="Where do you want to start?" name="focus" options={FOCUS} hint="Not saved yet." />
         </>}
       </AuthForm>
       <LinkButton to="/dashboard" variant="ghost">Skip for now</LinkButton>
