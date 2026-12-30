@@ -1,16 +1,17 @@
 import { PublicShell } from "../../components/shells";
-import { Card, LinkButton, PageHeader, SampleNote, Unavailable } from "../../components/ui";
+import { Card, LinkButton, PageHeader, Unavailable } from "../../components/ui";
 import type { getPlans } from "../../data/api";
 import { formatKzt } from "../../data/sample";
+import { TestModeNote } from "../account/Checkout";
 
 export function Pricing({ data }: { data: Awaited<ReturnType<typeof getPlans>> }) {
-  const plans = [{ sku: "", title: "Free", priceKzt: 0 }, ...data.products];
+  const plans = [{ sku: "", title: "Free mock", priceKzt: 0 }, ...data.products];
   return (
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8 sm:py-16">
         <PageHeader title="Plans" lead="Start with the free mock." />
-        <SampleNote>Placeholder prices for demonstration. Only test payments exist: no money is charged.</SampleNote>
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        <TestModeNote>Test mode: paid checkout charges no money, and prices are not final.</TestModeNote>
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
           {plans.map((plan) => (
             <li key={plan.sku} className="grid">
               <Card as="article" className="flex flex-col">
@@ -19,7 +20,7 @@ export function Pricing({ data }: { data: Awaited<ReturnType<typeof getPlans>> }
                 {plan.priceKzt === 0
                   ? <LinkButton to="/mocks">Open the free mock</LinkButton>
                   : data.enabled
-                    ? <LinkButton to="/checkout" variant="secondary">Test checkout</LinkButton>
+                    ? <LinkButton to="/checkout" variant="secondary">Pay with Kaspi (test)</LinkButton>
                     : <Unavailable reason="Payments are not open yet">Buy</Unavailable>}
               </Card>
             </li>

@@ -5,7 +5,7 @@ import { importMock, schema, seedPractice, seedProducts } from "@elevate/databas
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, fixtureMock } from "../../test/support";
 import { finishSection, startExam } from "./exam";
-import { confirmMockPayment, createCheckout, getPurchases } from "./payments";
+import { confirmMockPayment, createCheckout, getPayment, getPurchases } from "./payments";
 import { checkPractice, getPracticeOverview, getPracticeSet } from "./practice";
 import { getAchievements, getMistakes, getPracticeHistory, getTotals } from "./progress";
 import { getMocks } from "./results";
@@ -103,6 +103,18 @@ describe("paid mocks", () => {
     expect(await start(other, "paid-a")).toEqual({ kind: "locked" });
   });
 
+  it("times out an unpaid order and grants nothing for a late confirmation", async () => {
+    const userId = await student();
+    const { orderId } = (await createCheckout(database.db, userId, "mock-pack-3", randomUUID()))!;
+    expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "pending", kaspiLink: null });
+    expect(await getPayment(database.db, await student(), orderId)).toBeUndefined();
+    await database.pool.query("update orders set created_at = created_at - interval '11 minutes' where id = $1", [orderId]);
+    expect(await confirmMockPayment(database.db, userId, orderId, "paid")).toEqual({ status: "cancelled" });
+    expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "cancelled" });
+    expect((await getPurchases(database.db, userId)).orders).toMatchObject([{ status: "cancelled" }]);
+    expect(await creditsLeft(userId)).toBe(0);
+  });
+
   it("sells nothing unless the mock provider is switched on", async () => {
     const userId = await student();
     const order = await createCheckout(database.db, userId, "mock-pack-3", randomUUID());
@@ -110,6 +122,7 @@ describe("paid mocks", () => {
     try {
       expect(await createCheckout(database.db, userId, "mock-pack-3", randomUUID())).toBeUndefined();
       expect(await confirmMockPayment(database.db, userId, order!.orderId, "paid")).toBeUndefined();
+      expect(await getPayment(database.db, userId, order!.orderId)).toBeUndefined();
       expect(await creditsLeft(userId)).toBe(0);
     } finally {
       vi.stubEnv("PAYMENTS_PROVIDER", "mock");

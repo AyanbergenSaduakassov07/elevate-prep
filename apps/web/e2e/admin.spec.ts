@@ -24,9 +24,9 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   // The student's own order, so the admin's payments screen has another account's order to list.
   await open(student, "/mocks/paid-mock");
   await student.getByRole("link", { name: "Unlock this mock" }).click();
-  await student.getByLabel(/I understand this is a test payment/).check();
-  await student.getByRole("button", { name: "Pay (test, no money)" }).click();
-  await expect(student.getByText("Test payment approved.")).toBeVisible();
+  await student.getByRole("button", { name: "Pay with Kaspi (test)" }).click();
+  await student.getByRole("button", { name: "Approve test payment" }).click();
+  await expect(student.getByText("Test payment approved")).toBeVisible();
 
   const adminEmail = `admin-${randomUUID()}@example.test`;
   await registerAndLogIn(page, adminEmail);

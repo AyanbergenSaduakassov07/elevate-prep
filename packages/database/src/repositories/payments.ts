@@ -78,6 +78,14 @@ function replayOrder(order: Order, productId: string | undefined): Order {
   return order;
 }
 
+/** An unpaid order past its lifetime is closed: "cancelled" is how a timeout is stored. */
+export async function expireMockOrders(db: DatabaseReader & Pick<Database, "update">, userId: string, ttlSeconds: number): Promise<void> {
+  await db.update(orders).set({ status: "cancelled" }).where(and(
+    eq(orders.userId, userId), eq(orders.status, "pending"),
+    lt(orders.createdAt, sql`clock_timestamp() - make_interval(secs => ${ttlSeconds})`),
+  ));
+}
+
 /** Called by the server after accepting a simulated outcome. The mock payment ID is the order ID. */
 export async function settleMockOrder(
   db: Database, userId: string, orderId: string, eventId: string, outcome: "paid" | "failed",

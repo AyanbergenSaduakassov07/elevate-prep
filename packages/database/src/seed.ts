@@ -98,7 +98,7 @@ export const seedDemoExam = (db: Database) =>
 export const seedPractice = (db: Database) =>
   seedExam(db, { code: PRACTICE_CODE, title: "Fictional practice questions", mode: "practice" });
 
-/** Placeholder price until the client decides. Only the mock payment provider can sell it. */
+/** The client has not set a price yet. Only the mock payment provider can sell this. */
 export async function seedProducts(db: Database): Promise<void> {
   await db.insert(products).values({
     sku: "mock-pack-3", title: "Mock pack (3 mock attempts)", priceMinor: 24_900_00n, grants: { mock_credits: 3 },

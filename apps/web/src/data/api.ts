@@ -123,6 +123,10 @@ export const getCheckout = createServerFn({ method: "GET" }).handler(async () =>
   return payments.getPlans(getDb());
 });
 
+export const getPayment = createServerFn({ method: "GET" })
+  .validator(z.uuid())
+  .handler(async ({ data }) => await payments.getPayment(getDb(), (await requireUser()).id, data) ?? null);
+
 export const getPurchases = createServerFn({ method: "GET" })
   .handler(async () => payments.getPurchases(getDb(), (await requireUser()).id));
 
