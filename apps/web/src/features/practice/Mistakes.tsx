@@ -9,8 +9,8 @@ export function Mistakes({ data }: { data: Awaited<ReturnType<typeof getMistakes
       <PageHeader title="mistakes" lead="Questions worth a second look. Each one is a chance to learn the method." />
       {data.length === 0 ? (
         <div className="mt-6">
-          <EmptyState title="No mistakes to review" action={<LinkButton to="/practice" variant="secondary">Practise</LinkButton>}>
-            Questions you miss in practice or in a finished mock are collected here.
+          <EmptyState title="No mistakes to review" action={<LinkButton to="/mocks" variant="secondary">Go to the mock exam</LinkButton>}>
+            Questions you miss in a finished mock or in practice are collected here.
           </EmptyState>
         </div>
       ) : (

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { AppShell } from "../../components/shells";
-import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, Progress, SampleNote, Stat } from "../../components/ui";
+import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, Progress, Stat } from "../../components/ui";
 import { checkPractice } from "../../data/api";
 import type { PracticeQuestion, PracticeSet } from "../../data/student-api";
 import { Passage, sectionName } from "./parts";
@@ -95,7 +95,6 @@ export function PracticeSession({ set }: { set: PracticeSet }) {
   return (
     <AppShell>
       <PageHeader title={set.name.toLowerCase()} lead={`${sectionName(set.section)} practice. Untimed.`} actions={<LinkButton to="/practice" variant="ghost">Leave practice</LinkButton>} />
-      <SampleNote>Original demonstration questions written for elevate. Not taken from any exam paper.</SampleNote>
       <div className="mt-6 space-y-6">
         {total === 0 ? (
           <EmptyState title="No questions in this topic yet" action={<LinkButton to="/practice" variant="secondary">Choose another topic</LinkButton>} />

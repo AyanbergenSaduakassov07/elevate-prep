@@ -5,6 +5,7 @@ import { getSettings } from "../data/api";
 import { routeStates } from "../features/results/states";
 
 export const Route = createFileRoute("/settings")({
+  head: () => ({ meta: [{ title: "Settings · elevate prep" }] }),
   component: Settings,
   loader: () => getSettings(),
   ...routeStates(AppShell),

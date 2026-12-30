@@ -12,8 +12,8 @@ export function Analytics() {
     return (
       <AppShell>
         <PageHeader title="Subject analytics" />
-        <EmptyState title="Nothing to analyse yet" action={<LinkButton to="/practice">Start practising</LinkButton>}>
-          Answer practice questions or finish a mock to see topic mastery.
+        <EmptyState title="Nothing to analyse yet" action={<LinkButton to="/mocks">Go to the mock exam</LinkButton>}>
+          Finish a mock to see your results by section and topic.
         </EmptyState>
       </AppShell>
     );

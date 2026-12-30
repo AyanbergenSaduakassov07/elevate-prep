@@ -6,6 +6,7 @@ import { loadStates } from "../features/mocks/states";
 import { PracticeSession } from "../features/practice/PracticeSession";
 
 export const Route = createFileRoute("/practice/$topicId")({
+  head: () => ({ meta: [{ title: "Practice set · elevate prep" }] }),
   loader: async ({ params }) => {
     const set = await getPracticeSet({ data: params.topicId });
     if (!set) throw notFound();

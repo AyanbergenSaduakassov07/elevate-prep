@@ -15,7 +15,7 @@ export { schema, type DatabaseSchema } from "./schema/index.ts";
 export * from "./repositories/attempts.ts";
 export * from "./repositories/content.ts";
 export * from "./repositories/catalog.ts";
-export { DEMO_EXAM_CODE, seedDemoExam, seedPractice, seedProducts } from "./seed.ts";
+export { retireDemoContent, seedProducts } from "./seed.ts";
 export * from "./repositories/learning.ts";
 export * from "./repositories/profiles.ts";
 export { migrateDatabase } from "./migrate.ts";

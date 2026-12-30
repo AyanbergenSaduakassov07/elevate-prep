@@ -58,6 +58,14 @@ export function reissue(refused: readonly AnswerOp[], section: number, saved: re
     .map((op, i) => ({ ...op, clientSeq: lastSeq + 1 + i, opId: crypto.randomUUID() }));
 }
 
+export type Place = Pick<Attempt, "phase" | "index">;
+
+/** Where the candidate was before a reload; anything that does not fit this section is ignored. */
+export function restorePlace(a: Attempt, place: Place | null, size: number): Attempt {
+  if (!place || !Number.isInteger(place.index) || place.index < 0 || place.index >= size) return a;
+  return { ...a, index: place.index, phase: place.phase === "review" ? "review" : "question" };
+}
+
 export function answerOf(a: Attempt, section: number, question: ExamQuestionView): SavedAnswer {
   const value = a.answers[question.id] ?? null;
   return {

@@ -15,8 +15,9 @@ export function Purchases({ data }: { data: Awaited<ReturnType<typeof getPurchas
     <AppShell>
       <PageHeader
         title="Purchase history"
-        lead={`Paid mock attempts left: ${data.creditsLeft}`}
-        actions={<LinkButton to="/checkout">Open checkout</LinkButton>}
+        lead={data.unlocked ? "The mock is unlocked, with unlimited retakes."
+          : data.creditsLeft > 0 ? `Granted mock attempts left: ${data.creditsLeft}` : "No paid mock access yet."}
+        actions={data.unlocked ? <LinkButton to="/mocks">Go to mock exams</LinkButton> : <LinkButton to="/checkout">Open checkout</LinkButton>}
       />
       {data.orders.length === 0 ? (
         <EmptyState title="No purchases yet">Your orders appear here.</EmptyState>

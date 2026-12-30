@@ -69,7 +69,7 @@ test("register, verify, sit the mock, submit, read results and review", async ({
   await expect(other.getByText("Attempt not found")).toBeVisible();
 });
 
-test("a paid mock is blocked until the test payment, then starts and spends one attempt", async ({ page }) => {
+test("a paid mock is blocked until the test payment, then stays unlocked", async ({ page }) => {
   await registerAndLogIn(page, `p-${randomUUID()}@example.test`);
 
   await open(page, "/exam/paid-mock");
@@ -106,22 +106,15 @@ test("a paid mock is blocked until the test payment, then starts and spends one 
   await expect(page.getByText("Test payment approved")).toBeVisible();
 
   await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
+  await expect(page.getByText("The mock is unlocked, with unlimited retakes.")).toBeVisible();
+  await open(page, "/checkout");
+  await expect(page.getByText("The mock is already unlocked")).toBeVisible();
 
-  // Loading the URL spends nothing.
+  // Unlocked: no attempt to confirm or spend.
   await open(page, "/exam/paid-mock");
-  await expect(page.getByRole("button", { name: "Use one paid attempt and start" })).toBeVisible();
-  await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
-
-  await open(page, "/exam/paid-mock");
-  await page.getByRole("button", { name: "Use one paid attempt and start" }).click();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
-
-  await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 2")).toBeVisible();
 });
 
 test("a practice answer is saved and shows up in history and XP", async ({ page }) => {

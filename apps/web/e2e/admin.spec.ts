@@ -85,7 +85,7 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await dialog.getByRole("button", { name: "Close" }).click();
 
   await nav("Payments");
-  await expect(page.getByRole("row").filter({ hasText: studentEmail })).toContainText("Mock pack");
+  await expect(page.getByRole("row").filter({ hasText: studentEmail })).toContainText("December 2026 mock, unlimited retakes");
   await nav("Overview");
 
   // Every server function the admin screens called, replayed with the student's own session.

@@ -3,6 +3,7 @@ import {
   getProgressTotals, listCountedMocks, listMistakes, listPracticeSessions, type Database,
 } from "@elevate/database";
 import { stemOf, textOf } from "./document.ts";
+import { topicLabel } from "./results.ts";
 
 export type Totals = Awaited<ReturnType<typeof getProgressTotals>>;
 
@@ -35,7 +36,7 @@ export async function getAchievements(db: Database, userId: string) {
 export async function getMistakes(db: Database, userId: string) {
   const option = (o: { label: string; body: unknown }) => `${o.label}. ${textOf(o.body)}`;
   return (await listMistakes(db, userId)).map((m) => ({
-    id: m.id, topic: m.topic, ...stemOf(m.stem),
+    id: m.id, topic: topicLabel(m.topic), ...stemOf(m.stem),
     chosen: m.chosen ? option(m.chosen) : "", correct: option(m.correct), explanation: textOf(m.explanation),
   }));
 }

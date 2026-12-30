@@ -5,6 +5,7 @@ import { Checkout } from "../features/account/Checkout";
 import { loadStates } from "../features/mocks/states";
 
 export const Route = createFileRoute("/checkout")({
+  head: () => ({ meta: [{ title: "Checkout · elevate prep" }] }),
   // ?order= is the waiting screen of one payment: it survives a reload and is what the QR code opens.
   validateSearch: z.object({ order: z.uuid().optional().catch(undefined) }),
   loaderDeps: ({ search }) => search,

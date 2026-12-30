@@ -13,6 +13,9 @@ const OUTCOMES: Record<Outcome, { label: string; tone: Tone }> = {
   unanswered: { label: "Unanswered", tone: "warn" },
   open: { label: "Not scored", tone: "neutral" },
 };
+const JUMP: Record<Outcome, string> = {
+  correct: "border-ok bg-ok-bg", incorrect: "border-bad bg-bad-bg", unanswered: "border-dashed border-slate", open: "border-line",
+};
 const SECTIONS = { "Both sections": "", Mathematics: "MATH", "Critical Thinking": "CT" } as const;
 const SHOW = ["All questions", "Correct", "Incorrect", "Unanswered", "Not scored"];
 
@@ -44,6 +47,21 @@ export function QuestionReview() {
           <Select label="Show" options={SHOW} value={show} onChange={(e) => setShow(e.target.value)} />
         </div>
         <p role="status" className="text-sm text-muted">{items.length} of {review.items.length} questions shown</p>
+        {items.length > 0 && (
+          <nav aria-label="Jump to a question" id="question-list" className="scroll-mt-4">
+            <ul className="flex flex-wrap gap-2">
+              {items.map((i) => (
+                <li key={i.question.id}>
+                  <a href={`#question-${i.number}`} aria-label={`Question ${i.number}, ${OUTCOMES[outcomeOf(i)].label}`}
+                    className={`flex size-11 items-center justify-center rounded-[6px] border-2 text-sm font-semibold tabular-nums ${JUMP[outcomeOf(i)]}`}>
+                    {i.number}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Green: correct. Red: incorrect. Dashed: unanswered. Plain: not scored.</p>
+          </nav>
+        )}
         {items.map((item) => <ReviewCard key={item.question.id} item={item} />)}
         {items.length === 0 && (
           <EmptyState title="No questions match" action={<Button variant="secondary" onClick={() => { setSection("Both sections"); setShow("All questions"); }}>Clear filters</Button>} />
@@ -58,7 +76,7 @@ function ReviewCard({ item }: { item: ReviewItem }) {
   const outcome = OUTCOMES[outcomeOf(item)];
   return (
     <Card as="article">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div id={`question-${number}`} className="scroll-mt-4 mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base">Question {number}</h2>
         <div className="flex flex-wrap gap-2">
           <Badge>{question.topic}</Badge>
@@ -90,12 +108,14 @@ function ReviewCard({ item }: { item: ReviewItem }) {
           );
         })}
       </ul>
+      {!question.explanation && <p className="mt-3 text-sm text-muted">No explanation has been provided for this question.</p>}
       {question.explanation && (
         <div className="mt-3 max-w-[65ch] text-sm text-muted">
           <strong className="text-ink">{question.kind === "OPEN" ? "Marking rubric: assess your own response against it." : "Explanation."}</strong>
           <Rich text={question.explanation} />
         </div>
       )}
+      <a href="#question-list" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-slate underline">Back to the question list</a>
     </Card>
   );
 }

@@ -119,8 +119,7 @@ export const checkPractice = createServerFn({ method: "POST" })
 export const getPlans = createServerFn({ method: "GET" }).handler(async () => payments.getPlans(getDb()));
 
 export const getCheckout = createServerFn({ method: "GET" }).handler(async () => {
-  await requireUser();
-  return payments.getPlans(getDb());
+  return payments.getCheckout(getDb(), (await requireUser()).id);
 });
 
 export const getPayment = createServerFn({ method: "GET" })

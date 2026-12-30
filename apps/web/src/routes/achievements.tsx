@@ -4,6 +4,7 @@ import { loadStates } from "../features/mocks/states";
 import { Achievements } from "../features/progress/Achievements";
 
 export const Route = createFileRoute("/achievements")({
+  head: () => ({ meta: [{ title: "Achievements · elevate prep" }] }),
   loader: () => getAchievements(),
   component: () => <Achievements data={Route.useLoaderData()} />,
   ...loadStates,

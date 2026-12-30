@@ -227,3 +227,11 @@ test("saves the time zone chosen at onboarding", async ({ page }) => {
   await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Oral");
   await expect(page.getByLabel("Full name")).toHaveValue("Dana");
 });
+
+test("a reload stays on the question the candidate was on", async ({ page }) => {
+  await startMock(page);
+  await next(page);
+  await next(page);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Question 3 of/ })).toBeVisible();
+});

@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock, schema, seedPractice, seedProducts } from "@elevate/database";
+import { importMock, retireDemoContent, schema, seedProducts } from "@elevate/database";
+import { seedPractice } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, fixtureMock } from "../../test/support";
 import { finishSection, startExam } from "./exam";
-import { confirmMockPayment, createCheckout, getPayment, getPurchases } from "./payments";
+import { confirmMockPayment, createCheckout, getPayment, getPlans, getPurchases } from "./payments";
 import { checkPractice, getPracticeOverview, getPracticeSet } from "./practice";
 import { getAchievements, getMistakes, getPracticeHistory, getTotals } from "./progress";
 import { getMocks } from "./results";
@@ -45,11 +46,12 @@ async function grant(userId: string, credits: number) {
 }
 
 async function buy(userId: string, outcome: "paid" | "failed" = "paid") {
-  const order = await createCheckout(database.db, userId, "mock-pack-3", randomUUID());
+  const order = await createCheckout(database.db, userId, "mock-unlock", randomUUID());
   await confirmMockPayment(database.db, userId, order!.orderId, outcome);
   return order!.orderId;
 }
 
+const purchases = (userId: string) => getPurchases(database.db, userId);
 const creditsLeft = async (userId: string) => (await getPurchases(database.db, userId)).creditsLeft;
 const start = (userId: string, code: string, confirmSpend = true) => startExam(database.db, userId, code, confirmSpend);
 
@@ -77,13 +79,25 @@ describe("paid mocks", () => {
   it("grants once however often checkout and confirmation are repeated", async () => {
     const userId = await student();
     const key = randomUUID();
-    const [first, second] = await Promise.all([1, 2].map(() => createCheckout(database.db, userId, "mock-pack-3", key)));
+    const [first, second] = await Promise.all([1, 2].map(() => createCheckout(database.db, userId, "mock-unlock", key)));
     expect(second).toEqual(first);
     await Promise.all([1, 2, 3].map(() => confirmMockPayment(database.db, userId, first!.orderId, "paid")));
     await confirmMockPayment(database.db, userId, first!.orderId, "failed");
-    expect(await creditsLeft(userId)).toBe(3);
+    expect(await purchases(userId)).toMatchObject({ unlocked: true, creditsLeft: 0 });
     const { orders } = await getPurchases(database.db, userId);
     expect(orders).toMatchObject([{ status: "paid", amountKzt: 24_900 }]);
+  });
+
+  it("unlocks unlimited retakes with one purchase and sells no second one", async () => {
+    const userId = await student();
+    await grant(userId, 1);
+    await buy(userId);
+    for (let i = 0; i < 3; i++) await sit(userId, "paid-a");
+    expect((await start(userId, "paid-b", false)).kind).toBe("ok");
+    expect((await getMocks(database.db, userId)).map((m) => m.access)).toEqual(["unlocked", "unlocked"]);
+    // A hand-granted credit is not spent while the unlock covers the attempt.
+    expect(await creditsLeft(userId)).toBe(1);
+    expect(await createCheckout(database.db, userId, "mock-unlock", randomUUID())).toBeUndefined();
   });
 
   it("grants nothing on a decline", async () => {
@@ -96,7 +110,7 @@ describe("paid mocks", () => {
   it("is closed to another user's order and purchases", async () => {
     const owner = await student();
     const other = await student();
-    const order = await createCheckout(database.db, owner, "mock-pack-3", randomUUID());
+    const order = await createCheckout(database.db, owner, "mock-unlock", randomUUID());
     expect(await confirmMockPayment(database.db, other, order!.orderId, "paid")).toBeUndefined();
     await buy(owner);
     expect((await getPurchases(database.db, other)).orders).toEqual([]);
@@ -105,22 +119,23 @@ describe("paid mocks", () => {
 
   it("times out an unpaid order and grants nothing for a late confirmation", async () => {
     const userId = await student();
-    const { orderId } = (await createCheckout(database.db, userId, "mock-pack-3", randomUUID()))!;
+    const { orderId } = (await createCheckout(database.db, userId, "mock-unlock", randomUUID()))!;
     expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "pending", kaspiLink: null });
     expect(await getPayment(database.db, await student(), orderId)).toBeUndefined();
     await database.pool.query("update orders set created_at = created_at - interval '11 minutes' where id = $1", [orderId]);
     expect(await confirmMockPayment(database.db, userId, orderId, "paid")).toEqual({ status: "cancelled" });
     expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "cancelled" });
     expect((await getPurchases(database.db, userId)).orders).toMatchObject([{ status: "cancelled" }]);
-    expect(await creditsLeft(userId)).toBe(0);
+    expect(await purchases(userId)).toMatchObject({ unlocked: false, creditsLeft: 0 });
   });
 
   it("sells nothing unless the mock provider is switched on", async () => {
     const userId = await student();
-    const order = await createCheckout(database.db, userId, "mock-pack-3", randomUUID());
+    const order = await createCheckout(database.db, userId, "mock-unlock", randomUUID());
     vi.stubEnv("PAYMENTS_PROVIDER", "");
     try {
-      expect(await createCheckout(database.db, userId, "mock-pack-3", randomUUID())).toBeUndefined();
+      expect(await getPlans(database.db)).toMatchObject({ enabled: false, products: [] });
+      expect(await createCheckout(database.db, userId, "mock-unlock", randomUUID())).toBeUndefined();
       expect(await confirmMockPayment(database.db, userId, order!.orderId, "paid")).toBeUndefined();
       expect(await getPayment(database.db, userId, order!.orderId)).toBeUndefined();
       expect(await creditsLeft(userId)).toBe(0);
@@ -260,5 +275,26 @@ describe("practice and XP", () => {
     await move(5);
     await database.pool.query("update streaks set last_active_date = last_active_date - 5 where user_id = $1", [userId]);
     expect(await getTotals(database.db, userId)).toMatchObject({ streakDays: 0, longestStreakDays: 2 });
+  });
+});
+
+// Last: it retires the practice fixture the tests above rely on.
+describe("practice without demo content", () => {
+  it("never offers a mock's questions or keys, before or after the fixtures are retired", async () => {
+    const userId = await student();
+    const [mockQuestion] = (await database.pool.query(`
+      select q.question_version_id as id from exam_question_sets q
+      join exam_sections s on s.id = q.exam_section_id join exam_versions v on v.id = s.exam_version_id
+      join exam_templates t on t.id = v.template_id where t.code = 'paid-a' and s.position = 1 and q.position = 1`)).rows;
+    const ask = () => checkPractice(database.db, userId, {
+      sessionId: randomUUID(), setId: "mixed-math", questionId: String(mockQuestion!.id), chosen: "A",
+    });
+    expect(await ask()).toBeUndefined();
+
+    await retireDemoContent(database.db);
+    await retireDemoContent(database.db);
+    expect(await getPracticeOverview(database.db)).toEqual({ topics: [], mixed: [] });
+    expect(await getPracticeSet(database.db, "mixed-math")).toBeUndefined();
+    expect(await ask()).toBeUndefined();
   });
 });

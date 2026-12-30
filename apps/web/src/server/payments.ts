@@ -3,7 +3,8 @@
  * no merchant access to Kaspi, so no money moves. See docs/notes/kaspi-onboarding.md.
  */
 import {
-  createMockOrder, expireMockOrders, getOrder, listActiveProducts, listEntitlements, listOrders, settleMockOrder,
+  createMockOrder, expireMockOrders, getOrder, hasMockUnlock, listActiveProducts, listEntitlements, listOrders,
+  listPublishedExams, settleMockOrder,
   type Database,
 } from "@elevate/database";
 
@@ -25,9 +26,16 @@ const mockKaspi: KaspiProvider = { ttlSeconds: 10 * 60, kaspiLink: () => null };
 const provider = () => process.env.PAYMENTS_PROVIDER === "mock" ? mockKaspi : undefined;
 
 export async function getPlans(db: Database) {
-  const products = (await listActiveProducts(db))
+  // With payments off nothing is for sale, so no product or price is shown.
+  const products = (provider() ? await listActiveProducts(db) : [])
     .map((p) => ({ sku: p.sku, title: p.title, priceKzt: Number(p.priceMinor) / 100 }));
-  return { enabled: provider() !== undefined, products };
+  // The import decides free or paid, so the price list asks instead of assuming.
+  const freeMock = (await listPublishedExams(db)).some((exam) => exam.isFree);
+  return { enabled: provider() !== undefined, freeMock, products };
+}
+
+export async function getCheckout(db: Database, userId: string) {
+  return { ...await getPlans(db), owned: await hasMockUnlock(db, userId) };
 }
 
 /** Closes this user's overdue payments, so no screen shows one as still open. */
@@ -41,12 +49,13 @@ export async function getPurchases(db: Database, userId: string) {
   const creditsLeft = (await listEntitlements(db, userId))
     .filter((e) => e.kind === "mock_attempt" && !e.revokedAt && (!e.validUntil || e.validUntil > new Date()))
     .reduce((sum, e) => sum + e.creditsTotal - e.creditsUsed, 0);
-  return { orders, creditsLeft };
+  return { orders, creditsLeft, unlocked: await hasMockUnlock(db, userId) };
 }
 
 /** The server prices the order from the product; the client only names it. */
 export async function createCheckout(db: Database, userId: string, sku: string, idempotencyKey: string) {
-  if (!provider()) return undefined;
+  // Nothing is left to sell to someone who already has the unlock.
+  if (!provider() || await hasMockUnlock(db, userId)) return undefined;
   const order = await createMockOrder(db, userId, sku, idempotencyKey);
   return order && { orderId: order.id };
 }

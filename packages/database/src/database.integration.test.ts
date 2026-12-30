@@ -11,7 +11,7 @@ import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDatabaseConnection, type DatabaseConnection } from "./client.ts";
 import { getExamQuestions, getPublishedExamVersion, getExamAnswerKeys } from "./repositories/content.ts";
-import { DEMO_EXAM_CODE, seedDemoExam } from "./seed.ts";
+import { DEMO_EXAM_CODE, seedDemoExam } from "../test/seed-fixtures.ts";
 import { examQuestionSets, examTemplates, examVersions, questionOptions } from "./schema/content.ts";
 
 import {

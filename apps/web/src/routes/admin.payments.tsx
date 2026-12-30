@@ -5,6 +5,7 @@ import { getAdminPayments } from "../data/admin-api";
 import { routeStates } from "../features/results/states";
 
 export const Route = createFileRoute("/admin/payments")({
+  head: () => ({ meta: [{ title: "Payments · elevate prep" }] }),
   component: Payments,
   loader: () => getAdminPayments(),
   ...routeStates(AdminShell),

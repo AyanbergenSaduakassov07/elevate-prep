@@ -15,7 +15,7 @@ export function TestModeNote({ children = "Test mode. No money is charged and no
   return <p className="border-l-4 border-cornflower bg-hover px-3 py-2 text-sm">{children}</p>;
 }
 
-export function Checkout({ data }: { data: Plans & { order?: string; payment: Payment | null } }) {
+export function Checkout({ data }: { data: Plans & { owned: boolean; order?: string; payment: Payment | null } }) {
   return (
     <AppShell>
       <PageHeader title="Checkout" lead="Pay with Kaspi. Test mode." />
@@ -24,7 +24,9 @@ export function Checkout({ data }: { data: Plans & { order?: string; payment: Pa
       ) : (
         <div className="grid max-w-xl gap-6">
           <TestModeNote />
-          {!data.order ? <Products products={data.products} />
+          {!data.order ? data.owned
+            ? <EmptyState title="The mock is already unlocked" action={<LinkButton to="/mocks">Go to mock exams</LinkButton>}>You can retake it as often as you like.</EmptyState>
+            : <Products products={data.products} />
             : data.payment ? <PaymentScreen key={data.payment.orderId} initial={data.payment} />
               : <EmptyState title="Payment not found" action={<LinkButton to="/checkout">Back to checkout</LinkButton>} />}
         </div>
@@ -62,6 +64,7 @@ function Products({ products }: { products: Plans["products"] }) {
       {products.map((p) => (
         <Card key={p.sku}>
           <CardTitle>{p.title}</CardTitle>
+          <p className="mb-2 text-sm text-muted">One purchase. Retake the mock as often as you like.</p>
           <p className="mb-4 font-display text-2xl font-bold text-heading tabular-nums">{formatKzt(p.priceKzt)}</p>
           <Button disabled={busy} className="w-full" onClick={() => void pay(p.sku)}>Pay with Kaspi (test)</Button>
         </Card>
@@ -119,7 +122,7 @@ function PaymentScreen({ initial }: { initial: Payment }) {
     <Card>
       <div role="status">
         {status === "pending" && <><CardTitle>Waiting for payment</CardTitle><p>{formatKzt(payment.amountKzt)}. This page updates by itself. An unpaid payment closes after {payment.ttlMinutes} minutes.</p></>}
-        {status === "paid" && <><CardTitle>Test payment approved</CardTitle><p className="rounded-[6px] bg-ok-bg p-3 text-ok">Nothing was charged. Your mock attempts are ready.</p></>}
+        {status === "paid" && <><CardTitle>Test payment approved</CardTitle><p className="rounded-[6px] bg-ok-bg p-3 text-ok">Nothing was charged. The mock is unlocked, with unlimited retakes.</p></>}
         {status === "failed" && <><CardTitle>Payment declined</CardTitle><p className="rounded-[6px] bg-bad-bg p-3 text-bad">Test decline. Nothing was charged and nothing was added.</p></>}
         {status === "cancelled" && <><CardTitle>Payment timed out</CardTitle><p className="rounded-[6px] bg-bad-bg p-3 text-bad">It was not paid in time. Nothing was charged and nothing was added.</p></>}
         {status === "refunded" && <><CardTitle>Payment refunded</CardTitle><p>This payment was returned.</p></>}

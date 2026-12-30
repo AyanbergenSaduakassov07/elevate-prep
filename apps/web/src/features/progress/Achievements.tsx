@@ -1,11 +1,18 @@
 import { AppShell } from "../../components/shells";
-import { Badge, Card, PageHeader, Progress } from "../../components/ui";
+import { Badge, Card, EmptyState, LinkButton, PageHeader, Progress } from "../../components/ui";
 import type { getAchievements } from "../../data/api";
 
 export function Achievements({ data }: { data: Awaited<ReturnType<typeof getAchievements>> }) {
   return (
     <AppShell>
       <PageHeader title="achievements" lead="Milestones from your preparation. Work at your own pace." />
+      {data.every((a) => a.progress < a.target) && (
+        <div className="mt-6">
+          <EmptyState title="Nothing earned yet" action={<LinkButton to="/mocks" variant="secondary">Go to the mock exam</LinkButton>}>
+            Finish a mock to earn your first achievement. Each milestone below shows how far you are.
+          </EmptyState>
+        </div>
+      )}
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {data.map((a) => (
           <li key={a.code} className="grid">

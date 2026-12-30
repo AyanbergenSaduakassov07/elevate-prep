@@ -1,7 +1,7 @@
 /** The exam service. Every function takes the session's user id and only ever touches that user's attempts. */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  getAttemptQuestions, hasExamCredit, listAttemptSummaries, listPublishedExams, startAttempt, withOwnedAttempt,
+  getAttemptQuestions, hasExamCredit, hasMockUnlock, listAttemptSummaries, listPublishedExams, startAttempt, withOwnedAttempt,
   type CompletionReason, type Database, type ExamVersion, type OwnedAttemptWriter,
 } from "@elevate/database";
 import { scoreAttempt, type ScorableQuestion } from "@elevate/domain";
@@ -144,7 +144,7 @@ async function attach(db: Database, userId: string, attemptId: string, title: st
 
 export type StartResult = { kind: "not_found" | "locked" | "confirm" } | { kind: "ok"; lease: Lease; state: ExamState };
 
-/** Starts a mock (a paid one costs a credit, only once confirmed), or resumes the user's open attempt at it for nothing. */
+/** Starts a mock (a paid one without an unlock costs a credit, only once confirmed), or resumes the user's open attempt at it for nothing. */
 export async function startExam(db: Database, userId: string, code: string, confirmSpend = false): Promise<StartResult> {
   let attemptId = (await listAttemptSummaries(db, userId)).find((a) => a.code === code && isOpen(a.status))?.id;
   let title = "";
@@ -152,7 +152,7 @@ export async function startExam(db: Database, userId: string, code: string, conf
     const [exam] = await listPublishedExams(db, code);
     if (!exam) return { kind: "not_found" };
     title = exam.title;
-    if (!exam.isFree && !confirmSpend) {
+    if (!exam.isFree && !confirmSpend && !await hasMockUnlock(db, userId)) {
       return { kind: await hasExamCredit(db, userId, exam.templateId) ? "confirm" : "locked" };
     }
     const started = await startAttempt(db, userId, { examVersionId: exam.versionId });

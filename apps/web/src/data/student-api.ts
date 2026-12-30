@@ -16,11 +16,9 @@ export interface Dashboard {
 
 export const weakestTopics = (topics: readonly Topic[], count = 3) => topics.toSorted((a, b) => a.mastery - b.mastery).slice(0, count);
 
-/** A running mock first, then one not finished yet. The demo is only offered to finish a running attempt. */
-export const nextMock = (mocks: readonly Mock[]) => {
-  const real = mocks.filter((m) => !m.demo);
-  return mocks.find((m) => m.openAttempt) ?? real.find((m) => m.access !== "locked" && m.status === "not_started") ?? real.find((m) => m.access === "free");
-};
+/** A running mock first, then one not finished yet, then a free or unlocked one to sit again. */
+export const nextMock = (mocks: readonly Mock[]) =>
+  mocks.find((m) => m.openAttempt) ?? mocks.find((m) => m.access !== "locked" && m.status === "not_started") ?? mocks.find((m) => m.access === "free" || m.access === "unlocked");
 
 export type PracticeQuestion = Omit<Question, "correct" | "explanation">;
 

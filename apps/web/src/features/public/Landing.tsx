@@ -4,7 +4,7 @@ import { LinkButton } from "../../components/ui";
 import { EXAM_POLICY_URL, EXAM_SPEC } from "../../data/exam-spec";
 
 const STEPS = [
-  ["Create an account", "Register with your email and verify it. The mock exam is free."],
+  ["Create an account", "Register with your email and verify it."],
   ["Sit a timed paper", "Answer, flag questions and move between them as you would against the clock."],
   ["Review your work", "Go through every question after you submit, and see your results by topic."],
 ] as const;
@@ -29,7 +29,7 @@ export function Landing() {
           <h1 id="hero-title" className="max-w-3xl text-3xl sm:text-4xl lg:text-5xl">Prepare for the Cardiff University Kazakhstan entrance test</h1>
           <p className="mt-6 max-w-xl text-lg text-muted">Practise Mathematics and Critical Thinking under exam timing, in a digital workspace.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <LinkButton to="/mocks">Open the free mock</LinkButton>
+            <LinkButton to="/mocks">Open the mock exam</LinkButton>
             <LinkButton to="/pricing" variant="secondary">View plans</LinkButton>
           </div>
           <Wave className="mt-12 w-40 text-cornflower" />

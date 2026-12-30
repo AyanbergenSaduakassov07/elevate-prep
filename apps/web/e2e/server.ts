@@ -1,8 +1,9 @@
-/** Serves the built app against a fresh database holding only the fictional fixture mock. */
+/** Serves the built app against a fresh database holding only the fictional test fixtures. */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock, seedPractice, seedProducts } from "@elevate/database";
+import { importMock, seedProducts } from "@elevate/database";
+import { seedPractice } from "../../../packages/database/test/seed-fixtures.ts";
 import { preview } from "vite";
 import { createTestDatabase, fixtureMock } from "../test/support.ts";
 

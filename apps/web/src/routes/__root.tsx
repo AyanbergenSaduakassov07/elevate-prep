@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  notFound,
 } from "@tanstack/react-router";
 import { guard } from "../data/api";
 import { levelFor } from "../lib/access";
@@ -14,7 +15,14 @@ export const Route = createRootRoute({
   // One gate for every screen; each server function still checks the session itself.
   beforeLoad: async ({ location }) => {
     const level = levelFor(location.pathname);
-    if (level) await guard({ data: level });
+    if (!level) return;
+    try {
+      await guard({ data: level });
+    } catch (error) {
+      // A refusal is an expected answer, not a crash: the router logs thrown errors, but not a not-found.
+      if (error instanceof Error && error.message === "Forbidden") throw notFound({ data: "forbidden" });
+      throw error;
+    }
   },
   head: () => ({
     meta: [
@@ -34,20 +42,20 @@ export const Route = createRootRoute({
   }),
   component: RootComponent,
   notFoundComponent: NotFound,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <RootDocument>
       <main className="p-8" role="alert">
-        <h1 className="text-2xl">{error instanceof Error && error.message === "Forbidden" ? "You do not have access to this page" : "Something went wrong"}</h1>
+        <h1 className="text-2xl">Something went wrong</h1>
         <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
       </main>
     </RootDocument>
   ),
 });
 
-function NotFound() {
+function NotFound({ data }: { data?: unknown }) {
   return (
     <main className="p-8">
-      <h1 className="text-2xl">Page not found</h1>
+      <h1 className="text-2xl">{data === "forbidden" ? "You do not have access to this page" : "Page not found"}</h1>
       <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
     </main>
   );
