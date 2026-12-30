@@ -1,0 +1,7 @@
+# Includes apps/web, packages/database, and packages/domain (owned by a parallel branch)
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true

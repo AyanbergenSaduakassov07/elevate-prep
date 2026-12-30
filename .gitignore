@@ -1,5 +1,13 @@
 .DS_Store
 node_modules/
+dist/
+.output/
+.vinxi/
+.nitro/
+.tanstack/
+*.tsbuildinfo
+coverage/
+.playwright-mcp/
 .env
 .env.*
 !.env.example

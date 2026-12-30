@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cornflower: #9fbaf1;
+  --color-cream: #fdfdf5;
+  --color-slate: #3d568f;
+  --color-lime: #eaf3b2;
+}
