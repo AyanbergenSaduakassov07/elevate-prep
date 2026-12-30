@@ -1,7 +1,7 @@
 import { notFound, useRouter } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
 import { Button, EmptyState, LinkButton } from "../../components/ui";
-import { getMock } from "../../data/student-api";
+import { getMock } from "../../data/api";
 
 function Loading() {
   return (
@@ -40,7 +40,7 @@ export const loadStates = { pendingComponent: Loading, errorComponent: Failed };
 export const mockStates = { ...loadStates, notFoundComponent: MockNotFound };
 
 export async function loadMock({ params }: { params: { mockId: string } }) {
-  const mock = await getMock(params.mockId);
+  const mock = await getMock({ data: params.mockId });
   if (!mock) throw notFound();
   return mock;
 }

@@ -1,7 +1,8 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
+import { Rich } from "../../components/rich";
 import { AppShell } from "../../components/shells";
-import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, SampleNote, Select, type Tone } from "../../components/ui";
+import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, Select, type Tone } from "../../components/ui";
 import { outcomeOf, type Outcome, type ReviewItem } from "./data";
 
 const route = getRouteApi("/results/$attemptId/review");
@@ -38,7 +39,6 @@ export function QuestionReview() {
     <AppShell>
       <PageHeader title="Question review" lead={`${review.attempt.title}, ${review.attempt.date}`} actions={<LinkButton to="/results" variant="secondary">Back to results</LinkButton>} />
       <div className="grid gap-5">
-        <SampleNote>Sample answers to original demonstration questions. They do not add up to this attempt's sample score, which counts 63 questions.</SampleNote>
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Section" options={Object.keys(SECTIONS)} value={section} onChange={(e) => setSection(e.target.value as keyof typeof SECTIONS)} />
           <Select label="Show" options={SHOW} value={show} onChange={(e) => setShow(e.target.value)} />
@@ -68,23 +68,34 @@ function ReviewCard({ item }: { item: ReviewItem }) {
       {question.stimulus && (
         <details className="mb-3 rounded-[6px] bg-sunken px-3">
           <summary className="min-h-11 py-3 text-sm font-semibold">Passage: {question.stimulus.title}</summary>
-          {question.stimulus.paragraphs.map((p) => <p key={p} className="max-w-[65ch] pb-3 text-sm">{p}</p>)}
+          {question.stimulus.paragraphs.map((p) => <div key={p} className="max-w-[65ch] pb-3 text-sm"><Rich text={p} /></div>)}
         </details>
       )}
-      <p className="max-w-[65ch]">{question.stem}</p>
+      <div className="max-w-[65ch]"><Rich text={question.stem} /></div>
+      {question.kind === "OPEN" && (
+        <div className="mt-3 rounded-[6px] border border-line px-3 py-2 text-sm">
+          <p className="font-semibold">Your response</p>
+          <p className="whitespace-pre-wrap">{chosen || "No response."}</p>
+        </div>
+      )}
       <ul className="mt-3 grid gap-2">
         {question.options.map((o) => {
           const right = o.id === question.correct;
           const mine = o.id === chosen;
           return (
             <li key={o.id} className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[6px] border px-3 py-2 text-sm ${right ? "border-ok bg-ok-bg" : mine ? "border-bad bg-bad-bg" : "border-line"}`}>
-              <span><strong>{o.id}.</strong> {o.text}</span>
+              <span><strong>{o.id}.</strong> <Rich text={o.text} inline /></span>
               {(right || mine) && <span className="text-xs font-semibold">{[mine && "Your answer", right && "Correct answer"].filter(Boolean).join(" · ")}</span>}
             </li>
           );
         })}
       </ul>
-      <p className="mt-3 max-w-[65ch] text-sm text-muted"><strong className="text-ink">Explanation.</strong> {question.explanation}</p>
+      {question.explanation && (
+        <div className="mt-3 max-w-[65ch] text-sm text-muted">
+          <strong className="text-ink">{question.kind === "OPEN" ? "Marking rubric: assess your own response against it." : "Explanation."}</strong>
+          <Rich text={question.explanation} />
+        </div>
+      )}
     </Card>
   );
 }

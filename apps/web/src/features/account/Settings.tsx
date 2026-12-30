@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AppShell } from "../../components/shells";
-import { Button, Card, CardTitle, Field, LinkButton, PageHeader, SampleNote, Select, Unavailable } from "../../components/ui";
+import { Button, Card, CardTitle, Field, LinkButton, PageHeader, Select, Unavailable } from "../../components/ui";
 import { profileErrors, TIME_ZONES, type Profile } from "./data";
 
 const route = getRouteApi("/settings");
@@ -23,7 +23,7 @@ export function Settings() {
     <AppShell>
       <PageHeader title="Profile and settings" />
       <div className="grid max-w-2xl gap-6">
-        <SampleNote>Sample profile. Changes last only while this page is open.</SampleNote>
+        <p className="text-sm text-muted">Profile changes on this screen are not saved yet and last only while this page is open.</p>
         <Card>
           <CardTitle>Profile</CardTitle>
           <form onSubmit={submit} noValidate className="grid gap-4">

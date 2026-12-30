@@ -2,18 +2,14 @@ import { useEffect, useState } from "react";
 import { AppShell } from "../../components/shells";
 import { Badge, Button, Check, LinkButton, PageHeader } from "../../components/ui";
 import type { Mock } from "../../data/student-api";
-import { parseAttempt, storageKey } from "../exam/attempt";
 import { deviceChecks, type CheckState, type DeviceCheck } from "./checks";
 import { BackLink, Locked } from "./parts";
 
 const LABEL: Record<CheckState, string> = { ok: "Passed", warn: "Advice", bad: "Problem" };
 
-function runChecks(mockId: string) {
+function runChecks() {
   let storage = true;
-  let resume = false;
   try {
-    const saved = parseAttempt(localStorage.getItem(storageKey(mockId)));
-    resume = saved !== null && saved.phase !== "submitted";
     localStorage.setItem("elevate.probe", "1");
     localStorage.removeItem("elevate.probe");
   } catch (error) {
@@ -21,20 +17,20 @@ function runChecks(mockId: string) {
     storage = false;
   }
   const dialog = typeof HTMLDialogElement === "function";
-  return { resume, checks: deviceChecks({ storage, dialog, online: navigator.onLine, width: window.innerWidth }) };
+  return { checks: deviceChecks({ storage, dialog, online: navigator.onLine, width: window.innerWidth }) };
 }
 
 export function Readiness({ mock }: { mock: Mock }) {
   // null until the browser has run the checks (they cannot run on the server).
-  const [result, setResult] = useState<{ resume: boolean; checks: readonly DeviceCheck[] } | null>(null);
+  const [result, setResult] = useState<{ checks: readonly DeviceCheck[] } | null>(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => setResult(runChecks(mock.id)), [mock.id]);
+  useEffect(() => setResult(runChecks()), [mock.id]);
 
   if (mock.access === "locked") return <Locked mock={mock} />;
   const blocked = result?.checks.some((c) => c.state === "bad") ?? true;
   // A running attempt is never held back: its clock does not stop for a failed check.
-  const canStart = result?.resume || (!blocked && ready);
-  const action = result?.resume ? "Resume attempt" : "Start mock";
+  const canStart = mock.openAttempt || (!blocked && ready);
+  const action = mock.openAttempt ? "Resume attempt" : "Start mock";
 
   return (
     <AppShell>
@@ -57,9 +53,9 @@ export function Readiness({ mock }: { mock: Mock }) {
           )}
         </div>
         <div className="border-t border-line pt-4">
-          <Button variant="secondary" onClick={() => setResult(runChecks(mock.id))}>Check again</Button>
-          {result?.resume ? (
-            <p className="my-4 text-sm font-semibold">You have an unfinished attempt on this device. Its clock has kept running.</p>
+          <Button variant="secondary" onClick={() => setResult(runChecks())}>Check again</Button>
+          {mock.openAttempt ? (
+            <p className="my-4 text-sm font-semibold">You have an unfinished attempt. Its clock has kept running.</p>
           ) : (
             <div className="my-4"><Check checked={ready} onChange={(e) => setReady(e.target.checked)}>I am ready. I understand the clock starts when the mock opens.</Check></div>
           )}

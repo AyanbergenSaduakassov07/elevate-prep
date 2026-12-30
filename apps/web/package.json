@@ -4,23 +4,35 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "pnpm --filter @elevate/database build && vite dev",
     "build": "vite build",
-    "start": "node .output/server/index.mjs",
+    "start": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "pnpm --filter @elevate/database build && vitest run --dir src",
+    "import:mock": "node scripts/import-mock.ts",
+    "e2e": "pnpm --filter @elevate/database build && vite build && playwright test"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.32",
+    "@elevate/content": "workspace:*",
     "@elevate/database": "workspace:*",
     "@elevate/domain": "workspace:*",
     "@fontsource-variable/onest": "^6.0.1",
     "@fontsource-variable/unbounded": "^6.0.1",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-start": "^1.170.3",
+    "better-auth": "1.7.32",
+    "katex": "^0.19.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

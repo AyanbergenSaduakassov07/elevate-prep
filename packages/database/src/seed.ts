@@ -28,11 +28,11 @@ const criticalThinking = z.object({
   subject: z.literal("Critical Thinking"), questions: z.array(mcq).length(33), openQuestion,
 });
 type FixtureQuestion = z.infer<typeof mcq> | z.infer<typeof openQuestion>;
-const topicCode = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const topicCode = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const difficulty = { easy: 1, medium: 3, hard: 5 };
 const seedCode = "fictional-fixture-v1";
 const paragraph = (value: string) => ({ type: "paragraph", content: [{ type: "text", text: value }] });
-const document = (...paragraphs: string[]) => ({ type: "doc", content: paragraphs.map(paragraph) });
+export const document = (...paragraphs: string[]) => ({ type: "doc", content: paragraphs.map(paragraph) });
 
 async function loadFixture() {
   const dir = new URL("../../../content/seed/", import.meta.url);
@@ -87,7 +87,7 @@ export async function seedDemoExam(db: Database): Promise<string> {
   const fixture = await loadFixture();
   return db.transaction(async (tx) => {
     const [template] = await tx.insert(examTemplates).values({
-      code: seedCode, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock",
+      code: seedCode, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock", isFree: true,
     }).onConflictDoNothing({ target: examTemplates.code }).returning({ id: examTemplates.id });
     if (!template) {
       const [existing] = await tx.select({ id: examVersions.id }).from(examVersions)

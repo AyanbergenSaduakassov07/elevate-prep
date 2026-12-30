@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Logo, WingMark } from "./brand";
 import { LinkButton } from "./ui";
+import { auth } from "../features/auth/client";
 
 export const INDEPENDENCE_NOTICE =
   "elevate is an independent preparation platform. It is not affiliated with, endorsed by or sponsored by Cardiff University or Cardiff University Kazakhstan.";
@@ -102,6 +103,10 @@ function SideShell({ children, nav, secondary, label, home, tag }: { children: R
               <NavLinks items={secondary} />
             </>
           )}
+          <button type="button" className="flex min-h-11 shrink-0 items-center rounded-[6px] px-3 text-sm font-medium text-muted hover:bg-hover hover:text-slate"
+            onClick={() => void auth.signOut().then((r) => { if (r.ok) window.location.assign("/"); })}>
+            Log out
+          </button>
         </nav>
       </header>
       <div className="flex min-w-0 flex-col">

@@ -1,9 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui";
-import type { Question } from "../../data/questions";
+import { Rich } from "../../components/rich";
+import type { ExamQuestionView } from "../../data/types";
 import type { Action, Attempt, Highlight } from "./attempt";
 
-type Props = Readonly<{ question: Question; number: number; attempt: Attempt; dispatch: (a: Action) => void }>;
+type Props = Readonly<{ question: ExamQuestionView; number: number; attempt: Attempt; dispatch: (a: Action) => void }>;
 
 function Paragraph({ text, para, marks, onRemove }: { text: string; para: number; marks: readonly Highlight[]; onRemove: (m: Highlight) => void }) {
   const parts: ReactNode[] = [];
@@ -37,7 +38,7 @@ function readSelection(): Highlight | null {
 
 export function Passage({ question, attempt, dispatch }: Omit<Props, "number">) {
   const [message, setMessage] = useState("");
-  const stimulus = question.stimulus;
+  const stimulus = question.passage;
   if (!stimulus) return null;
   const marks = attempt.highlights[question.id] ?? [];
   const add = () => {
@@ -58,8 +59,11 @@ export function Passage({ question, attempt, dispatch }: Omit<Props, "number">) 
       </div>
       <h2 className="mb-3 text-base">{stimulus.title}</h2>
       <div className="leading-[1.65]">
+        {/* Highlight offsets only work on plain text, so math and tables render without highlighting. */}
         {stimulus.paragraphs.map((text, i) => (
-          <Paragraph key={text} text={text} para={i} marks={marks} onRemove={(mark) => dispatch({ type: "unhighlight", id: question.id, mark })} />
+          /[$|*_`]/.test(text)
+            ? <div key={text} className="mb-4"><Rich text={text} /></div>
+            : <Paragraph key={text} text={text} para={i} marks={marks} onRemove={(mark) => dispatch({ type: "unhighlight", id: question.id, mark })} />
         ))}
       </div>
     </article>
@@ -87,7 +91,7 @@ function Options({ question, attempt, dispatch, striking }: Omit<Props, "number"
               </span>
               <span className={struck ? "text-muted line-through" : ""}>
                 <span className="sr-only">{o.id}. </span>
-                {o.text}
+                <Rich text={o.text} inline />
                 {struck && <span className="sr-only"> (crossed out)</span>}
               </span>
             </label>
@@ -143,7 +147,7 @@ export function QuestionBlock({ question, number, attempt, dispatch }: Props) {
           </Button>
         )}
       </div>
-      <p className="mt-4 text-[1.0625rem] leading-[1.65]">{question.stem}</p>
+      <div className="mt-4 text-[1.0625rem] leading-[1.65]"><Rich text={question.stem} /></div>
       {question.kind === "MCQ" ? (
         <Options question={question} attempt={attempt} dispatch={dispatch} striking={striking} />
       ) : (

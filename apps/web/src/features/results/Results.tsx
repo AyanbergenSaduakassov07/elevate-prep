@@ -1,6 +1,6 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, SampleNote, Stat, Table } from "../../components/ui";
+import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import type { ScoredAttempt } from "./data";
 
@@ -15,7 +15,6 @@ export function Results() {
       <PageHeader title="Results" lead="Unofficial practice performance. These are raw scores, not a prediction of an official result." />
       {latest ? (
         <div className="grid gap-6">
-          <SampleNote />
           <Latest attempt={latest} previous={previous} />
           <section aria-labelledby="all-attempts" className="min-w-0">
             <h2 id="all-attempts" className="mb-3 text-base">All attempts</h2>

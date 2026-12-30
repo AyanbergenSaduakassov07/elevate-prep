@@ -13,6 +13,11 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "db:up": "docker compose -f infrastructure/docker-compose.yml up -d",
-    "db:down": "docker compose -f infrastructure/docker-compose.yml down"
+    "db:down": "docker compose -f infrastructure/docker-compose.yml down",
+    "db:migrate": "pnpm --filter @elevate/database db:migrate",
+    "db:seed": "pnpm --filter @elevate/database db:seed",
+    "import:mock": "pnpm --filter @elevate/web import:mock",
+    "e2e": "pnpm --filter @elevate/web e2e",
+    "start": "pnpm --filter @elevate/web start"
   }
 }

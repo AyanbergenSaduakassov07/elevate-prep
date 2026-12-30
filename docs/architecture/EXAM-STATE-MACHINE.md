@@ -35,7 +35,7 @@ later `attempt_reviews` row and never changes the numeric score.
 | From | Trigger | To | Side effects |
 |---|---|---|---|
 | (none) | `startAttempt` (ownership + entitlement) | `in_progress` | consume credit, insert attempt, insert section 1 row, issue resume token, event `started` |
-| `in_progress` | Section deadline or candidate submits section, another section remains | `section_break` if `break_after_seconds > 0`, else `in_progress` | close section row; insert next section row with `started_at = max(now(), previous deadline)` and fixed `deadline_at` |
+| `in_progress` | Section deadline or candidate submits section, another section remains | `section_break` if `break_after_seconds > 0`, else `in_progress` | close section row; insert next section row with `started_at` = now on submit, or the expired `deadline_at` on timeout (plus any break), and fixed `deadline_at` |
 | `in_progress` | Section deadline or candidate submits section, no section remains | `submitted` | close section, score, insert `results`, submit_reason `candidate` or `timeout` |
 | `in_progress` | `submitAttempt` from candidate | `submitted` | same finalize path, reason `candidate` |
 | `section_break` | `break_ends_at` reached (on request or sweeper) | `in_progress` (next section starts at `break_ends_at`) or `submitted` | next section row already exists or is created at transition |
@@ -104,7 +104,7 @@ SELECT * FROM attempts WHERE id = $1 FOR UPDATE;          -- serialises writers 
 -- checks: owner (from session), status, lease_epoch + token hash, deadline
 -- for each op in clientSeq order:
 --   INSERT INTO attempt_events (attempt_id, op_id, ...) ... ON CONFLICT (attempt_id, op_id) DO NOTHING RETURNING id
---   if conflict and stored outcome exists -> replay that outcome, do not re-apply
+--   if conflict and stored outcome is applied/stale/rejected_expired -> replay it; otherwise re-evaluate and update
 --   if clientSeq <= attempt.last_client_seq -> outcome 'stale' (or idempotent replay by op_id)
 --   if now >= deadline -> finalize('timeout'), reject remaining ops 'rejected_expired'
 --   upsert attempt_answers only when op.clientSeq > existing row.client_seq; set server_rev = server_rev + 1
@@ -125,7 +125,9 @@ UNVERIFIED), so a retried request after a lost response returns the original out
 - Ordering key is `(lease_epoch, client_seq)`. A write from an older epoch is `rejected_lease` regardless of seq.
 - Within the current epoch, an op with `clientSeq <= attempt.last_client_seq` that is not a known `opId` is `stale`.
   A lower seq can never overwrite a newer answer; the server returns the stored answer so the client can converge.
-- Known `opId` always returns its recorded outcome, even if seq now looks stale (idempotent replay, protects retries).
+- A known `opId` with a final outcome (`applied`, `stale`, `rejected_expired`) returns it unchanged, even if seq now
+  looks stale (idempotent replay, protects retries). `rejected_lease` and `rejected_closed` are not final (the client
+  can re-attach, or a suspended attempt can resume): a retry is evaluated again and the event row is updated.
 - Gaps are allowed: if ops 5 and 7 arrive without 6, 7 is applied and `last_client_seq = 7`; when 6 arrives later it is
   `stale` (7 was the candidate's later intent). This is the conflict policy: **last accepted server sequence wins**;
   the server never merges two answers. The losing tab's op is dropped and the UI shows the server value.

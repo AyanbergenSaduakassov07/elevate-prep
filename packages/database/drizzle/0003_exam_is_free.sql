@@ -1,0 +1,1 @@
+ALTER TABLE "exam_templates" ADD COLUMN "is_free" boolean DEFAULT false NOT NULL;

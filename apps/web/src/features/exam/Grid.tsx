@@ -1,8 +1,8 @@
-import type { Question } from "../../data/questions";
+import type { ExamQuestionView } from "../../data/types";
 import type { Attempt } from "./attempt";
 
 /** Question tiles shared by the navigator dialog and the check-your-work page. */
-export function Grid({ questions, attempt, current, onPick }: { questions: readonly Question[]; attempt: Attempt; current?: number; onPick: (index: number) => void }) {
+export function Grid({ questions, attempt, current, onPick }: { questions: readonly ExamQuestionView[]; attempt: Attempt; current?: number; onPick: (index: number) => void }) {
   return (
     <>
       <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">

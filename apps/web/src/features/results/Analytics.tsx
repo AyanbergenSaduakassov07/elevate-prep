@@ -1,6 +1,6 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, SampleNote } from "../../components/ui";
+import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress } from "../../components/ui";
 import { weakestTopics } from "./data";
 
 const route = getRouteApi("/analytics");
@@ -22,7 +22,6 @@ export function Analytics() {
     <AppShell>
       <PageHeader title="Subject analytics" lead="Where your practice is strong and where to spend time next." />
       <div className="grid gap-6">
-        <SampleNote />
         <Card>
           <CardTitle>Score history</CardTitle>
           {/* Each bar carries its own text value, so the chart reads the same without sight or colour. */}
@@ -42,7 +41,6 @@ export function Analytics() {
             {weakestTopics(topics).map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>{t.name} <span className="text-sm text-muted">({t.mastery}%)</span></span>
-                <Link to="/practice/$topicId" params={{ topicId: t.id }} className="inline-flex min-h-11 items-center text-sm font-semibold text-slate underline">Practise {t.name.toLowerCase()}</Link>
               </li>
             ))}
           </ul>

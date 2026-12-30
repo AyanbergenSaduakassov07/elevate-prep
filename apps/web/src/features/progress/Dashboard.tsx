@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, SampleNote, Stat, Table } from "../../components/ui";
+import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { nextMock, weakestTopics, type Dashboard as Data } from "../../data/student-api";
 
@@ -35,69 +35,37 @@ function Results({ attempts }: { attempts: Data["attempts"] }) {
     <Card>
       <CardTitle action={<Link to="/results" className={textLink}>All results</Link>}>Recent mock results</CardTitle>
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <Stat label={`${MATH.name}, latest`} value={`${latest.mathCorrect} / ${MATH.mcq}`} hint={change(latest.mathCorrect, previous?.mathCorrect)} />
-        <Stat label={`${CT.name}, latest`} value={`${latest.ctCorrect} / ${CT.mcq}`} hint={change(latest.ctCorrect, previous?.ctCorrect)} />
+        <Stat label={`${MATH.name}, latest`} value={`${latest.mathCorrect} / ${latest.mathTotal}`} hint={change(latest.mathCorrect, previous?.mathCorrect)} />
+        <Stat label={`${CT.name}, latest`} value={`${latest.ctCorrect} / ${latest.ctTotal}`} hint={change(latest.ctCorrect, previous?.ctCorrect)} />
       </div>
       <Table
         caption="Score history"
         head={["Mock", "Date", MATH.name, CT.name]}
-        rows={attempts.map((a) => ({ key: a.id, cells: [a.title, formatDay(a.date), `${a.mathCorrect} / ${MATH.mcq}`, `${a.ctCorrect} / ${CT.mcq}`] }))}
+        rows={attempts.map((a) => ({ key: a.id, cells: [a.title, formatDay(a.date), `${a.mathCorrect} / ${a.mathTotal}`, `${a.ctCorrect} / ${a.ctTotal}`] }))}
       />
     </Card>
   );
 }
 
-function Week({ week }: { week: Data["week"] }) {
-  const max = Math.max(1, ...week.map((d) => d.minutes));
-  return (
-    <Card>
-      <CardTitle>This week, minutes studied</CardTitle>
-      {week.every((d) => d.minutes === 0) ? <p className="text-sm text-muted">No study time recorded this week.</p> : (
-        <ul className="grid grid-cols-7 items-end gap-2">
-          {week.map((d) => (
-            <li key={d.day} className="flex flex-col items-center gap-1 text-xs">
-              <span className="font-semibold tabular-nums">{d.minutes}</span>
-              <span aria-hidden="true" className="flex h-24 w-full max-w-8 items-end bg-sunken">
-                <span className="w-full bg-slate" style={{ height: `${(d.minutes / max) * 100}%` }} />
-              </span>
-              <span className="text-muted">{d.day}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
 export function Dashboard({ data }: { data: Data }) {
-  const { student, topics, achievements } = data;
-  const weakest = weakestTopics(topics);
-  const earned = achievements.filter((a) => a.earned);
+  const weakest = weakestTopics(data.topics);
   return (
     <AppShell>
-      <PageHeader title={`welcome back, ${student.firstName.toLowerCase()}`} lead="Where your preparation stands and what to do next." />
-      <SampleNote />
+      <PageHeader title={`welcome back, ${data.firstName.toLowerCase()}`} lead="Where your preparation stands and what to do next." />
       <div className="mt-6 space-y-6">
         <NextStep mocks={data.mocks} />
-        <div className="grid gap-6 border-y border-line py-5 sm:grid-cols-3">
-          <Stat label="Streak" value={`${student.streakDays} days`} />
-          <Stat label="Level" value={student.level} hint={`${student.xp} of ${student.xpForNext} XP`} />
-          <Stat label="Achievements" value={`${earned.length} / ${achievements.length}`} hint={<Link to="/achievements" className={textLink}>See achievements</Link>} />
-        </div>
         <div className="grid gap-6 xl:grid-cols-[3fr_2fr] xl:items-start">
           <div className="min-w-0 space-y-6">
             <Results attempts={data.attempts} />
-            <Week week={data.week} />
           </div>
           <Card>
             <CardTitle action={<Link to="/practice" className={textLink}>All practice</Link>}>Weakest topics</CardTitle>
-            {weakest.length === 0 ? <p className="text-sm text-muted">Practise a topic to see your mastery here.</p> : (
+            {weakest.length === 0 ? <p className="text-sm text-muted">Finish a mock to see your weakest topics here.</p> : (
               <ul className="space-y-5">
                 {weakest.map((t) => (
                   <li key={t.id}>
                     <Progress value={t.mastery} label={t.name} />
-                    <p className="mt-1 text-xs text-muted">{t.section === MATH.id ? MATH.name : CT.name} · {t.answered} answered</p>
-                    <Link to="/practice/$topicId" params={{ topicId: t.id }} className={textLink} aria-label={`Practise ${t.name}`}>Practise</Link>
+                    <p className="mt-1 text-xs text-muted">{t.section === MATH.id ? MATH.name : CT.name} · {t.answered} questions</p>
                   </li>
                 ))}
               </ul>

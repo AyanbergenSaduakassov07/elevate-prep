@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getMistakes } from "../data/student-api";
+import { getMistakes } from "../data/api";
 import { loadStates } from "../features/mocks/states";
 import { Mistakes } from "../features/practice/Mistakes";
 

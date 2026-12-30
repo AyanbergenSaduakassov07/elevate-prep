@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getPracticeOverview } from "../data/student-api";
+import { getPracticeOverview } from "../data/api";
 import { loadStates } from "../features/mocks/states";
 import { PracticeHome } from "../features/practice/PracticeHome";
 

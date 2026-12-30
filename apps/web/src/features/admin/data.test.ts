@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { QUESTIONS } from "../../data/questions";
-import { applyReview, getQuestions, paperCheck, questionErrors } from "./data";
+import { BANK } from "../../server/demo-bank";
+import { QUESTIONS } from "../../server/demo-questions";
+import { applyReview, paperCheck, questionErrors } from "./data";
 
 const mcq = QUESTIONS[0]!;
 
@@ -10,8 +11,8 @@ describe("admin rules", () => {
     expect(Object.keys(questionErrors({ ...mcq, stem: " ", options: mcq.options.slice(0, 3), correct: "E" }))).toEqual(["stem", "options", "correct"]);
   });
 
-  it("publishes only from review and needs a reason to return", async () => {
-    const draft = { ...(await getQuestions())[0]!, status: "draft" as const };
+  it("publishes only from review and needs a reason to return", () => {
+    const draft = { ...BANK[0]!, status: "draft" as const };
     expect(applyReview(draft, "publish").status).toBe("draft");
     const inReview = applyReview(draft, "submit");
     expect(applyReview(inReview, "return", "  ").status).toBe("in_review");
