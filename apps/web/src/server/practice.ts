@@ -1,7 +1,7 @@
-/** Practice and mistakes still run on the demonstration set; keys stay here until an answer is checked. */
+/** Practice still runs on the demonstration set; keys stay here until an answer is checked. */
 import { EXAM_SPEC } from "../data/exam-spec.ts";
-import { MISTAKES, TOPICS } from "../data/sample.ts";
-import type { Mistake, PracticeOverview, PracticeSet } from "../data/student-api.ts";
+import { TOPICS } from "../data/sample.ts";
+import type { PracticeOverview, PracticeSet } from "../data/student-api.ts";
 import { QUESTIONS } from "./demo-questions.ts";
 
 /** Only multiple-choice questions can be practised: open answers are not scored. */
@@ -31,12 +31,4 @@ export function checkPractice(questionId: string, chosen: string) {
   const question = PRACTICE_QUESTIONS.find((q) => q.id === questionId);
   if (!question?.options.some((o) => o.id === chosen)) return undefined;
   return { correct: question.correct, explanation: question.explanation };
-}
-
-/** Newest first. */
-export function getMistakes(): Mistake[] {
-  return MISTAKES.flatMap(({ questionId, chosen, date }) => {
-    const question = QUESTIONS.find((q) => q.id === questionId);
-    return question ? [{ question, chosen, date, topicId: TOPICS.find((t) => t.name === question.topic)?.id }] : [];
-  });
 }

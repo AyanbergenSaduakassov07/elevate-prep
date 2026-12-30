@@ -21,7 +21,7 @@ export const nextMock = (mocks: readonly Mock[]) =>
 export type PracticeQuestion = Omit<Question, "correct" | "explanation">;
 
 export interface PracticeOverview {
-  readonly topics: readonly (Topic & { readonly questionCount: number })[];
+  readonly topics: readonly { readonly id: string; readonly section: SectionId; readonly name: string; readonly questionCount: number }[];
   readonly mixed: readonly { readonly id: string; readonly section: SectionId; readonly name: string; readonly questionCount: number }[];
 }
 
@@ -32,19 +32,8 @@ export interface PracticeSet {
   readonly questions: readonly PracticeQuestion[];
 }
 
-export interface Mistake {
-  readonly question: Question;
-  readonly chosen: string;
-  readonly date: string;
-  readonly topicId: string | undefined;
-}
-
 export interface History {
   /** Newest first. */
   readonly attempts: readonly ScoredAttempt[];
 }
 
-export interface Achievements {
-  readonly student: { readonly firstName: string; readonly level: number; readonly xp: number; readonly xpForNext: number; readonly streakDays: number };
-  readonly achievements: readonly { readonly id: string; readonly name: string; readonly detail: string; readonly earned: string | null }[];
-}

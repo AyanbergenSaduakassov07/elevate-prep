@@ -6,7 +6,7 @@ export function Pricing() {
   return (
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8 sm:py-16">
-        <PageHeader title="Plans" lead="Start with the free demo. Paid plans are not on sale yet." />
+        <PageHeader title="Plans" lead="Start with the free mock. Paid plans are not on sale yet." />
         <SampleNote>Placeholder prices for demonstration. Final prices, plan contents and refund terms have not been published.</SampleNote>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {PLANS.map((plan) => (
@@ -18,7 +18,7 @@ export function Pricing() {
                   {plan.items.map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 {plan.priceKzt === 0
-                  ? <LinkButton to="/exam/$mockId" params={{ mockId: "demo" }}>Try the demo exam</LinkButton>
+                  ? <LinkButton to="/mocks">Open the free mock</LinkButton>
                   : <Unavailable reason="Payments are not open yet">Buy {plan.name}</Unavailable>}
               </Card>
             </li>

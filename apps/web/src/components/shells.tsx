@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Logo, WingMark } from "./brand";
 import { LinkButton } from "./ui";
-import { auth } from "../features/auth/client";
+import { auth, useSession } from "../features/auth/client";
 
 export const INDEPENDENCE_NOTICE =
   "elevate is an independent preparation platform. It is not affiliated with, endorsed by or sponsored by Cardiff University or Cardiff University Kazakhstan.";
@@ -67,6 +67,7 @@ export function Footer() {
 
 /** Marketing and auth pages. */
 export function PublicShell({ children }: { children: ReactNode }) {
+  const signedIn = Boolean(useSession().data);
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
@@ -75,8 +76,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <Link to="/" aria-label="elevate prep home" className="flex min-h-11 items-center text-slate"><Logo className="h-6" /></Link>
           <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
             <Link to="/pricing" className="hidden min-h-11 items-center px-3 text-sm font-semibold text-slate sm:flex">Pricing</Link>
-            <LinkButton to="/login" variant="ghost">Log in</LinkButton>
-            <LinkButton to="/register">Register</LinkButton>
+            {signedIn ? <LinkButton to="/dashboard">Dashboard</LinkButton> : (
+              <>
+                <LinkButton to="/login" variant="ghost">Log in</LinkButton>
+                <LinkButton to="/register">Register</LinkButton>
+              </>
+            )}
           </nav>
         </div>
       </header>

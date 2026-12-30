@@ -95,11 +95,6 @@ export const checkPractice = createServerFn({ method: "POST" })
     return found(practice.checkPractice(data.questionId, data.chosen));
   });
 
-export const getMistakes = createServerFn({ method: "GET" }).handler(async () => {
-  await requireUser();
-  return practice.getMistakes();
-});
-
 export const getAdminQuestions = createServerFn({ method: "GET" }).handler(async () => {
   await requireUser("staff");
   return BANK;

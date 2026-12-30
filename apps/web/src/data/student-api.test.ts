@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkPractice, getMistakes, getPracticeOverview, getPracticeSet } from "../server/practice";
+import { checkPractice, getPracticeOverview, getPracticeSet } from "../server/practice";
 import { nextMock, weakestTopics } from "./student-api";
-import { TOPICS } from "./sample";
-import type { Mock } from "./types";
+import type { Mock, Topic } from "./types";
 
 const mock = (id: string, patch: Partial<Mock> = {}): Mock =>
   ({ id, title: id, summary: "", access: "free", status: "not_started", openAttempt: false, sections: [], ...patch });
 
 describe("student helpers", () => {
   it("lists the weakest topics first", () => {
-    expect(weakestTopics(TOPICS).map((t) => t.id)).toEqual(["probability", "geometry", "assumptions"]);
+    const topics: Topic[] = [["a", 70], ["b", 10], ["c", 40], ["d", 20]].map(([id, mastery]) => ({ id: String(id), section: "MATH", name: String(id), mastery: Number(mastery), answered: 1 }));
+    expect(weakestTopics(topics).map((t) => t.id)).toEqual(["b", "d", "c"]);
   });
   it("suggests a running mock, then an unfinished one, never a locked one", () => {
     const done = mock("done", { status: "completed" });
@@ -39,14 +39,5 @@ describe("practice service", () => {
     expect(checkPractice("m1", "A")?.correct).toBe("C");
     expect(checkPractice("m1", "Z")).toBeUndefined();
     expect(checkPractice("nope", "A")).toBeUndefined();
-  });
-  it("lists only answers that are actually wrong", () => {
-    const mistakes = getMistakes();
-    expect(mistakes.length).toBeGreaterThan(0);
-    for (const { question, chosen, topicId } of mistakes) {
-      expect(question.options.map((o) => o.id)).toContain(chosen);
-      expect(chosen).not.toBe(question.correct);
-      expect(topicId).toBeDefined();
-    }
   });
 });

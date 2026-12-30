@@ -65,7 +65,7 @@ export function Dashboard({ data }: { data: Data }) {
                 {weakest.map((t) => (
                   <li key={t.id}>
                     <Progress value={t.mastery} label={t.name} />
-                    <p className="mt-1 text-xs text-muted">{t.section === MATH.id ? MATH.name : CT.name} · {t.answered} questions</p>
+                    <p className="mt-1 text-xs text-muted">{t.section === MATH.id ? MATH.name : CT.name} · {t.answered} {t.answered === 1 ? "question" : "questions"}</p>
                   </li>
                 ))}
               </ul>

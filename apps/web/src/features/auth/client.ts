@@ -35,6 +35,8 @@ export interface AuthClient {
 
 const client = createAuthClient();
 
+export const useSession = client.useSession;
+
 type Response = { error: { code?: string; status: number } | null };
 
 const CODES: Record<string, keyof typeof AUTH_MESSAGES> = {

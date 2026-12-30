@@ -2,38 +2,41 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AppShell } from "../../components/shells";
 import { Button, Card, CardTitle, Field, LinkButton, PageHeader, Select, Unavailable } from "../../components/ui";
+import { auth, AUTH_MESSAGES } from "../auth/client";
 import { profileErrors, TIME_ZONES, type Profile } from "./data";
 
 const route = getRouteApi("/settings");
 
 export function Settings() {
   const [profile, setProfile] = useState<Profile>(route.useLoaderData());
-  const [errors, setErrors] = useState<ReturnType<typeof profileErrors>>({ fullName: undefined, city: undefined });
-  const [saved, setSaved] = useState(false);
-  const edit = (patch: Partial<Profile>) => { setProfile((p) => ({ ...p, ...patch })); setSaved(false); };
+  const [errors, setErrors] = useState<ReturnType<typeof profileErrors>>({ fullName: undefined });
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const edit = (patch: Partial<Profile>) => { setProfile((p) => ({ ...p, ...patch })); setStatus(null); };
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     const next = profileErrors(profile);
     setErrors(next);
-    setSaved(!next.fullName && !next.city);
+    if (next.fullName) return;
+    const result = await auth.saveProfile({ preferredName: profile.fullName.trim(), city: profile.city, timeZone: profile.timeZone, focus: "" });
+    setStatus(result.ok ? { ok: true, text: "Name saved." } : { ok: false, text: AUTH_MESSAGES[result.code] });
   }
 
   return (
     <AppShell>
       <PageHeader title="Profile and settings" />
       <div className="grid max-w-2xl gap-6">
-        <p className="text-sm text-muted">Profile changes on this screen are not saved yet and last only while this page is open.</p>
+        <p className="text-sm text-muted">Only your name is saved. City and time zone are not stored yet.</p>
         <Card>
           <CardTitle>Profile</CardTitle>
           <form onSubmit={submit} noValidate className="grid gap-4">
             <Field label="Full name" autoComplete="name" value={profile.fullName} error={errors.fullName} onChange={(e) => edit({ fullName: e.target.value })} />
             <Field label="Email" type="email" value={profile.email} readOnly hint="Email changes are not available yet." />
-            <Field label="City" autoComplete="address-level2" value={profile.city} error={errors.city} onChange={(e) => edit({ city: e.target.value })} />
+            <Field label="City" autoComplete="address-level2" value={profile.city} onChange={(e) => edit({ city: e.target.value })} />
             <Select label="Time zone" hint="Study days and streaks are counted in this time zone." options={TIME_ZONES} value={profile.timeZone} onChange={(e) => edit({ timeZone: e.target.value })} />
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit">Save profile</Button>
-              <p role="status" className="text-sm font-semibold text-ok">{saved && "Saved for this visit."}</p>
+              <p role="status" className={`text-sm font-semibold ${status?.ok === false ? "text-bad" : "text-ok"}`}>{status?.text}</p>
             </div>
           </form>
         </Card>

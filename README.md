@@ -50,4 +50,4 @@ pnpm start           # production build on port 4173; needs BETTER_AUTH_URL to m
 ```
 
 Not built yet: paid checkout, real email, a sweeper for abandoned attempts (they are scored the next time their
-owner opens the app), saved practice results, gamification and admin editing (those screens show sample data).
+owner opens the app), saved practice results, mistake review, achievements and order history (empty states), and admin editing (sample data).

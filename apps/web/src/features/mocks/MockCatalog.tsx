@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AppShell } from "../../components/shells";
-import { Button, EmptyState, LinkButton, PageHeader, SampleNote, Unavailable } from "../../components/ui";
+import { Button, EmptyState, LinkButton, PageHeader, Unavailable } from "../../components/ui";
 import type { Mock } from "../../data/student-api";
 import { AccessBadges } from "./parts";
 
@@ -18,7 +18,6 @@ export function MockCatalog({ mocks }: { mocks: readonly Mock[] }) {
   return (
     <AppShell>
       <PageHeader title="mock exams" lead="Mathematics and Critical Thinking, one section after the other, against the clock." />
-      <SampleNote />
       <div role="group" aria-label="Filter mock exams" className="mt-6 flex flex-wrap gap-2">
         {(Object.keys(FILTERS) as Filter[]).map((f) => (
           <Button key={f} variant={f === filter ? "primary" : "secondary"} aria-pressed={f === filter} onClick={() => setFilter(f)}>{f}</Button>

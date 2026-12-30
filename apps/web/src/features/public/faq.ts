@@ -14,7 +14,7 @@ export const FAQS: readonly Faq[] = [
   { q: "Is the real test taken on a computer?", a: EXAM_SPEC.delivery },
   { q: "Are these official exam questions?", a: "No. Questions on elevate are original practice material." },
   { q: "Can I buy a plan now?", a: "Not yet. Payments are not open, and prices shown are placeholders." },
-  { q: "Why can't I register or log in?", a: "Accounts are not open yet. You can try the demo exam without one." },
+  { q: "Why can't I register or log in?", a: "Verify your email address before you log in. The log-in page can send the verification link again or reset your password." },
 ];
 
 /** Every word of the query must appear in the question or the answer. */

@@ -53,7 +53,7 @@ export function Analytics() {
                 {topics.filter((t) => t.section === id).map((t) => (
                   <li key={t.id}>
                     <Progress label={t.name} value={t.mastery} />
-                    <p className="mt-1 text-xs text-muted">{t.answered} questions answered</p>
+                    <p className="mt-1 text-xs text-muted">{t.answered} {t.answered === 1 ? "question" : "questions"}</p>
                   </li>
                 ))}
               </ul>

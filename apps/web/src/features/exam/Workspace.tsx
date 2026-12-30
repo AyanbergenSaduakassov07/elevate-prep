@@ -187,7 +187,7 @@ function Shell({ session, exam, attempt }: { session: Session; exam: Running; at
       <a href="#workspace" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-slate focus:p-2 focus:text-cream">Skip to question</a>
       <header className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 bg-canvas px-3 py-2 sm:px-6">
         <div className="min-w-0">
-          <h1 className="truncate text-sm sm:text-base">Section {section.position}: {section.name}</h1>
+          <h1 className="text-xs sm:text-base">Section {section.position}: {section.name}</h1>
           <button type="button" className="min-h-8 text-sm font-semibold text-slate underline" onClick={() => setDialog("directions")}>Directions</button>
         </div>
         <Timer remaining={remaining} />
