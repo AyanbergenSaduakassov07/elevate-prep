@@ -1,4 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getPracticeOverview } from "../data/student-api";
+import { loadStates } from "../features/mocks/states";
 import { PracticeHome } from "../features/practice/PracticeHome";
 
-export const Route = createFileRoute("/practice/")({ component: PracticeHome });
+export const Route = createFileRoute("/practice/")({
+  loader: () => getPracticeOverview(),
+  component: () => <PracticeHome data={Route.useLoaderData()} />,
+  ...loadStates,
+});

@@ -48,6 +48,20 @@ export const ACHIEVEMENTS = [
   { id: "perfect-set", name: "Perfect set", detail: "Answer a full practice set correctly.", earned: null },
 ] as const;
 
+/** Wrong answers from earlier sample practice. `questionId` and `chosen` refer to data/questions.ts. */
+export const MISTAKES = [
+  { questionId: "m3", chosen: "A", date: "2026-12-28" },
+  { questionId: "c1", chosen: "A", date: "2026-12-26" },
+  { questionId: "m4", chosen: "A", date: "2026-12-21" },
+  { questionId: "c2", chosen: "B", date: "2026-12-18" },
+] as const;
+
+export const PRACTICE_LOG = [
+  { id: "p3", topicId: "probability", date: "2026-12-28", correct: 3, total: 6 },
+  { id: "p2", topicId: "assumptions", date: "2026-12-26", correct: 4, total: 8 },
+  { id: "p1", topicId: "geometry", date: "2026-12-21", correct: 5, total: 10 },
+] as const;
+
 /** Prices are placeholders awaiting the client's decision. */
 export const PLANS = [
   { id: "free", name: "Free", priceKzt: 0, items: ["Demo mock", "Starter practice set", "Help centre"] },
