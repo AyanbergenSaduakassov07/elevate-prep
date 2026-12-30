@@ -158,7 +158,8 @@ describe("attempt", () => {
     expect(open).toMatchObject({ chosen: "My essay", question: { kind: "OPEN", correct: "" } });
     expect(open.question.explanation).not.toBe("");
     const { topics } = await getAnalytics(database.db, userId);
-    expect(topics.reduce((sum, t) => sum + t.answered, 0)).toBe(63);
+    // Only 4 answers: too few to count towards mastery.
+    expect(topics.reduce((sum, t) => sum + t.answered, 0)).toBe(0);
 
     expect(await saveExamAnswers(database.db, userId, attemptId, lease, [op(2, 1)])).toMatchObject({ ok: true, refresh: true });
     expect((await getReview(database.db, userId, attemptId))!.items[30]!.chosen).toBe(ct[0]);

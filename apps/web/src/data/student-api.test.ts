@@ -17,7 +17,7 @@ describe("student helpers", () => {
     expect(nextMock([mock("new"), mock("running", { openAttempt: true })])?.id).toBe("running");
   });
   // Walkthrough bug 5: the dashboard kept saying "prepare" a mock that was already finished.
-  it("suggests no mock to prepare once every open one is finished", () => {
-    expect(nextMock([mock("done", { status: "completed" }), mock("locked", { access: "locked" })])).toBeUndefined();
+  it("offers a finished mock again only when nothing unfinished is open to the student", () => {
+    expect(nextMock([mock("done", { status: "completed" }), mock("locked", { access: "locked" })])?.id).toBe("done");
   });
 });

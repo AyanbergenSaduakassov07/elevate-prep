@@ -128,7 +128,7 @@ describe("account deletion during a mock", () => {
     const before = (await getAdminCounts(database.db)).users;
     await deleteAccount(auth, database.db, me.headers, password);
     expect((await getAdminCounts(database.db)).users).toBe(before - 1);
-    expect((await listUsers(database.db)).map((u) => u.name)).not.toContain("Deleted account");
+    expect((await listUsers(database.db)).users.map((u) => u.name)).not.toContain("Deleted account");
   });
 });
 
