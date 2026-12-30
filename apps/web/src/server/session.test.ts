@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireUser } from "./session";
 
 const current = vi.hoisted(() => ({ user: {} as Record<string, unknown> }));
-vi.mock("@tanstack/react-start/server", () => ({ getRequestHeaders: () => new Headers(), setResponseStatus: () => {} }));
+vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => ({ method: "GET" }), getRequestHeaders: () => new Headers(), setResponseStatus: () => {} }));
 vi.mock("./auth.ts", () => ({ getAuth: () => ({ api: { getSession: async () => ({ user: current.user }) } }) }));
 
 describe("requireUser", () => {

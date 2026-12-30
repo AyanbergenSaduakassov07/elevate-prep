@@ -1,5 +1,8 @@
 import { parseDatabaseEnv } from "@elevate/database";
+import { resolve } from "node:path";
 import { z } from "zod";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 const schema = z.object({
   BETTER_AUTH_SECRET: z.string({ error: "is required" }).min(32, "must be at least 32 characters"),
@@ -15,7 +18,12 @@ const schema = z.object({
   TRUSTED_PROXIES: z.string().min(1).optional(),
 }).refine((env) => env.NODE_ENV === "development" || env.NODE_ENV === "test" || env.ALLOW_LOG_MAIL, {
   path: ["ALLOW_LOG_MAIL"], message: "must be \"true\" outside NODE_ENV development or test: no real email sender exists yet",
-});
+}).refine((env) => {
+  const url = URL.parse(env.BETTER_AUTH_URL);
+  return env.NODE_ENV !== "production" || url?.protocol === "https:" || LOCAL_HOSTS.has(url?.hostname ?? "");
+}, { path: ["BETTER_AUTH_URL"], message: "must be https in production (session cookies)" })
+  // Development keeps the links in the checkout (ignored by git), not in a temp folder that gets cleared.
+  .transform((env) => env.NODE_ENV === "development" ? { ...env, MAIL_LOG_FILE: env.MAIL_LOG_FILE ?? resolve(".data/mail.jsonl") } : env);
 
 export type AppEnv = z.infer<typeof schema>;
 

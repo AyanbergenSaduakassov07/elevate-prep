@@ -23,6 +23,19 @@ describe("access", () => {
     expect(() => parseEnv({ ...env, NODE_ENV: "development", BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
   });
 
+  it("requires https in production except on this machine", () => {
+    const production = { ...env, NODE_ENV: "production", ALLOW_LOG_MAIL: "true" };
+    expect(() => parseEnv({ ...production, BETTER_AUTH_URL: "http://prep.example" })).toThrow(/BETTER_AUTH_URL must be https/);
+    expect(() => parseEnv({ ...production, BETTER_AUTH_URL: "https://prep.example" })).not.toThrow();
+    expect(() => parseEnv(production)).not.toThrow();
+  });
+
+  it("keeps the development mail log out of temp folders", () => {
+    expect(parseEnv({ ...env, NODE_ENV: "development" }).MAIL_LOG_FILE).toMatch(/\.data\/mail\.jsonl$/);
+    expect(parseEnv({ ...env, NODE_ENV: "development", MAIL_LOG_FILE: "/var/x" }).MAIL_LOG_FILE).toBe("/var/x");
+    expect(parseEnv({ ...env, NODE_ENV: "test" }).MAIL_LOG_FILE).toBeUndefined();
+  });
+
   it("logs mail links only in development, test, or by explicit opt-in", () => {
     for (const NODE_ENV of ["development", "test"]) expect(() => parseEnv({ ...env, NODE_ENV })).not.toThrow();
     for (const NODE_ENV of [undefined, "production", "staging", "Development"]) {

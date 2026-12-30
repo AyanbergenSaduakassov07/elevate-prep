@@ -30,7 +30,8 @@ pnpm dev                                            # http://localhost:3000
 
 The only mock is the client's December 2026 mock, and it is paid: publish it with `pnpm import:mock /absolute/path/to/mock.json --paid` (re-importing the same file only changes free or paid). One test-mode purchase unlocks it with unlimited retakes.
 
-No email is sent: verification and reset links are printed in the server log.
+No email is sent: verification and reset links are printed in the server log (and, under `pnpm dev`, appended to
+`apps/web/.data/mail.jsonl`).
 
 ### Staff accounts
 
@@ -61,7 +62,7 @@ pnpm typecheck
 pnpm test            # needs `pnpm db:up`; creates and removes its own databases
 pnpm build
 pnpm e2e             # first time: pnpm --filter @elevate/web exec playwright install chromium
-pnpm start           # production build on port 4173; needs BETTER_AUTH_URL to match and ALLOW_LOG_MAIL=true
+pnpm start           # production server on PORT (3000); needs ALLOW_LOG_MAIL=true locally. See docs/deploy.md
 ```
 
 Not built yet: a real payment provider, real email, a sweeper for abandoned attempts (they are scored the next time their

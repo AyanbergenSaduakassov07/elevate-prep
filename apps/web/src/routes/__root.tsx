@@ -7,6 +7,7 @@ import {
   createRootRoute,
   notFound,
 } from "@tanstack/react-router";
+import { ErrorPage, NotFoundPage } from "../components/ErrorPages";
 import { guard } from "../data/api";
 import { levelFor, needsExamDate } from "../lib/access";
 import appCss from "../styles/app.css?url";
@@ -41,21 +42,18 @@ export const Route = createRootRoute({
     ],
   }),
   component: RootComponent,
-  notFoundComponent: NotFound,
-  errorComponent: () => (
+  notFoundComponent: ({ data }: { data?: unknown }) => (data === "forbidden" ? <Forbidden /> : <NotFoundPage />),
+  errorComponent: (props) => (
     <RootDocument>
-      <main className="p-8" role="alert">
-        <h1 className="text-2xl">Something went wrong</h1>
-        <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
-      </main>
+      <ErrorPage {...props} />
     </RootDocument>
   ),
 });
 
-function NotFound({ data }: { data?: unknown }) {
+function Forbidden() {
   return (
     <main className="p-8">
-      <h1 className="text-2xl">{data === "forbidden" ? "You do not have access to this page" : "Page not found"}</h1>
+      <h1 className="text-2xl">You do not have access to this page</h1>
       <p className="mt-2"><a className="underline" href="/">Back to the home page</a></p>
     </main>
   );

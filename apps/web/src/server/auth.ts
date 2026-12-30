@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { consumeRateLimit, getDb, revokeSignIns, type Database } from "@elevate/database";
 import { account, rateLimit, session, user, verification } from "@elevate/database/schema";
@@ -16,7 +17,10 @@ export type Mail = (kind: "verify" | "reset" | "change", to: string, url: string
 /** Development sender: no email leaves the machine. */
 export const logMail = (env: AppEnv): Mail => async (kind, to, url) => {
   console.info(`[dev mail] ${kind} link for ${to}: ${url}`);
-  if (env.MAIL_LOG_FILE) await appendFile(env.MAIL_LOG_FILE, `${JSON.stringify({ kind, to, url })}\n`);
+  if (!env.MAIL_LOG_FILE) return;
+  await mkdir(dirname(env.MAIL_LOG_FILE), { recursive: true });
+  // The links sign people in: owner-only.
+  await appendFile(env.MAIL_LOG_FILE, `${JSON.stringify({ kind, to, url })}\n`, { mode: 0o600 });
 };
 
 const IP_PATHS = ["/sign-in/email", "/sign-up/email", "/request-password-reset", "/send-verification-email", "/change-email"];

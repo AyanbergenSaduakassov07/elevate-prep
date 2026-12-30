@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @elevate/database build && vite dev",
     "build": "vite build",
-    "start": "vite preview",
+    "start": "node scripts/start.ts",
     "typecheck": "tsc --noEmit",
     "test": "pnpm --filter @elevate/database build && vitest run --dir src",
     "import:mock": "node scripts/import-mock.ts",
@@ -29,6 +29,7 @@
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "srvx": "~1.0.11",
     "uqr": "0.1.3",
     "zod": "^4.6.7"
   },
