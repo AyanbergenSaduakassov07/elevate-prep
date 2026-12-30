@@ -11,7 +11,7 @@ import {
   type ExamAnswerKey, type ExamQuestion, type ExamVersion,
 } from "./content.ts";
 import { awardXp, listCountedMocks, refreshStreak, XP } from "./learning.ts";
-import { consumeExamCredit } from "./payments.ts";
+import { consumeExamCredit, hasExamCredit } from "./payments.ts";
 
 export type Attempt = typeof attempts.$inferSelect;
 export type AttemptSection = typeof attemptSections.$inferSelect;
@@ -134,15 +134,15 @@ async function createAttempt(
   return { attempt: attempt!, section };
 }
 
-export type RestartAttemptResult = "restarted" | "not_open" | "unavailable" | "entitlement_unavailable";
+export type RestartAttemptResult = "restarted" | "not_open" | "unavailable" | "entitlement_unavailable" | "confirm";
 
 /**
  * Closes a running attempt (kept, never deleted) and opens a fresh one in the same transaction. The new attempt
- * rides on the old one's entitlement, so a restart never costs a second purchase. Naming the attempt being
- * replaced makes a repeated request harmless.
+ * rides on the old one's entitlement, so a restart never costs a second purchase; if that one is gone, another
+ * credit is spent only with `confirmSpend`. Naming the attempt being replaced makes a repeated request harmless.
  */
 export async function restartAttempt(
-  db: Database, userId: string, attemptId: string, examVersionId: string,
+  db: Database, userId: string, attemptId: string, examVersionId: string, confirmSpend = false,
 ): Promise<RestartAttemptResult> {
   return db.transaction(async (tx) => {
     // Attempt before user: the lock order finalize takes.
@@ -162,6 +162,9 @@ export async function restartAttempt(
         eq(entitlements.id, old.entitlementId), isNull(entitlements.revokedAt),
         or(isNull(entitlements.validUntil), gt(entitlements.validUntil, sql`clock_timestamp()`)),
       )) : [];
+      if (!kept && !confirmSpend) {
+        return await hasExamCredit(tx, userId, version.templateId) ? "confirm" : "entitlement_unavailable";
+      }
       entitlementId = kept?.id ?? await consumeExamCredit(tx, userId, version.templateId);
       if (!entitlementId) return "entitlement_unavailable";
     }

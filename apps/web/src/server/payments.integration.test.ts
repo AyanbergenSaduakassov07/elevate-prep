@@ -190,7 +190,15 @@ describe("paid mocks", () => {
     expect(await creditsLeft(userId)).toBe(0);
     await database.pool.query("update entitlements set revoked_at = now() where user_id = $1", [userId]);
     expect(await restartExam(database.db, userId, second)).toEqual({ kind: "locked" });
+    expect(await restartExam(database.db, userId, second, true)).toEqual({ kind: "locked" });
     expect(await open()).toBe(second);
+    // A new credit is spent only once the student confirms.
+    await grant(userId, 2);
+    expect(await restartExam(database.db, userId, second)).toEqual({ kind: "confirm" });
+    expect(await creditsLeft(userId)).toBe(2);
+    expect(await open()).toBe(second);
+    expect(await restartExam(database.db, userId, second, true)).toEqual({ kind: "ok" });
+    expect(await creditsLeft(userId)).toBe(1);
   });
 
   it("cannot overspend with concurrent starts of different mocks", async () => {

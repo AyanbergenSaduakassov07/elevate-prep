@@ -194,8 +194,8 @@ export function Check({ children, ...props }: InputHTMLAttributes<HTMLInputEleme
   );
 }
 
-/** Native modal dialog: focus trapping and Escape come from the browser. */
-export function Dialog({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+/** Native modal dialog: focus trapping and Escape come from the browser. `busy` holds it open. */
+export function Dialog({ open, onClose, title, children, footer, busy }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; busy?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -204,11 +204,19 @@ export function Dialog({ open, onClose, title, children, footer }: { open: boole
     if (open && !el.open) el.showModal();
     else if (!open && el.open) el.close();
   }, [open]);
+  // Chrome lets a second Escape past onCancel, so the key is stopped too: on the document, because
+  // focus leaves the dialog when the button that had it is disabled.
+  useEffect(() => {
+    if (!busy) return;
+    const stop = (e: KeyboardEvent) => { if (e.key === "Escape") e.preventDefault(); };
+    document.addEventListener("keydown", stop, true);
+    return () => document.removeEventListener("keydown", stop, true);
+  }, [busy]);
   return (
-    <dialog ref={ref} aria-labelledby={id} onClose={onClose}>
+    <dialog ref={ref} aria-labelledby={id} onClose={onClose} onCancel={(e) => busy && e.preventDefault()}>
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
         <h2 id={id} className="text-base">{title}</h2>
-        <Button variant="ghost" onClick={onClose}>Close</Button>
+        <Button variant="ghost" onClick={onClose} disabled={busy}>Close</Button>
       </div>
       <div className="px-5 py-4">{children}</div>
       {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}

@@ -67,7 +67,7 @@ export async function getAttemptLog(db: Database, userId: string): Promise<Attem
     status: status === "submitted" ? "Finished"
       : status !== "invalidated" ? "Unfinished"
       : invalidatedReason === "restarted" ? "Discarded on restart" : "Invalidated",
-    score: result,
+    score: result && { mathCorrect: result.mathCorrect, mathTotal: result.mathTotal, ctCorrect: result.ctCorrect, ctTotal: result.ctTotal },
   }));
 }
 
