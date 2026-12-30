@@ -1,4 +1,4 @@
-/** Loads an elevate-content/1 mock into the database: `pnpm import:mock <path to mock.json>` or MOCK_PATH. */
+/** Loads an elevate-content/1 mock into the database: `pnpm import:mock <path to mock.json> --free|--paid` (the path may come from MOCK_PATH). */
 import { resolve } from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,11 @@ try {
   if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
 }
 
-const given = process.argv[2] ?? process.env.MOCK_PATH;
+const args = process.argv.slice(2);
+const flags = args.filter((a) => a === "--free" || a === "--paid");
+if (flags.length !== 1) throw new Error("Say whether the mock is --free or --paid");
+const isFree = flags[0] === "--free";
+const given = args.find((a) => !a.startsWith("--")) ?? process.env.MOCK_PATH;
 if (!given) throw new Error("Give the path to a mock JSON file as an argument or in MOCK_PATH");
 const result = loadContent(resolve(process.env.INIT_CWD ?? process.cwd(), given));
 if (!result.ok) {
@@ -22,9 +26,9 @@ if (result.content.mock.status !== "published") throw new Error("Only a mock wit
 
 const connection = createDatabaseConnection();
 try {
-  const { created } = await importMock(connection.db, result.content);
+  const { created } = await importMock(connection.db, result.content, { isFree });
   // Counts only: question text must not end up in logs.
-  console.info(`${created ? "Imported" : "Already present"}: ${result.content.mock.id} v${result.content.mock.version}, ${result.content.questions.length} questions, free`);
+  console.info(`${created ? "Imported" : "Already present"}: ${result.content.mock.id} v${result.content.mock.version}, ${result.content.questions.length} questions, ${isFree ? "free" : "paid"}`);
 } finally {
   await connection.close();
 }

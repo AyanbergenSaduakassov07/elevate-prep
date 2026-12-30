@@ -24,6 +24,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: randomUUID() + randomUUID(),
       // The production build refuses the log mail sender without this.
       ALLOW_LOG_MAIL: "true",
+      PAYMENTS_PROVIDER: "mock",
       MAIL_LOG_FILE: process.env.MAIL_LOG_FILE,
       E2E_DATABASE_FILE: process.env.E2E_DATABASE_FILE,
     },

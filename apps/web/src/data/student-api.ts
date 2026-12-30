@@ -1,6 +1,7 @@
 /** Client-safe student types and pure helpers. Data comes from the server functions in ./api. */
 import type { Question, SectionId } from "./questions";
 import type { Mock, ScoredAttempt, Topic } from "./types";
+import type { PracticeHistory, Totals } from "../server/progress";
 
 export type { Mock, Question, SectionId, Topic };
 
@@ -10,6 +11,7 @@ export interface Dashboard {
   readonly attempts: readonly ScoredAttempt[];
   readonly topics: readonly Topic[];
   readonly mocks: readonly Mock[];
+  readonly totals: Totals;
 }
 
 export const weakestTopics = (topics: readonly Topic[], count = 3) => topics.toSorted((a, b) => a.mastery - b.mastery).slice(0, count);
@@ -37,5 +39,6 @@ export interface PracticeSet {
 export interface History {
   /** Newest first. */
   readonly attempts: readonly ScoredAttempt[];
+  readonly practice: readonly PracticeHistory[];
 }
 

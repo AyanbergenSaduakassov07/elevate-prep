@@ -2,14 +2,21 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseContent } from "@elevate/content";
-import { importMock } from "@elevate/database";
+import { importMock, seedPractice, seedProducts } from "@elevate/database";
 import { preview } from "vite";
 import { createTestDatabase, fixtureMock } from "../test/support.ts";
 
 const database = await createTestDatabase();
 const parsed = parseContent(fixtureMock(), fileURLToPath(new URL(".", import.meta.url)));
 if (!parsed.ok) throw new Error("The fixture mock is invalid");
-await importMock(database.db, parsed.content);
+await importMock(database.db, parsed.content, { isFree: true });
+const paid = fixtureMock();
+Object.assign(paid.mock, { id: "paid-mock", title: "Paid mock" });
+const paidParsed = parseContent(paid, fileURLToPath(new URL(".", import.meta.url)));
+if (!paidParsed.ok) throw new Error("The paid fixture mock is invalid");
+await importMock(database.db, paidParsed.content, { isFree: false });
+await seedProducts(database.db);
+await seedPractice(database.db);
 process.env.DATABASE_URL = database.url;
 // The specs move deadlines in this throwaway database instead of waiting an hour.
 writeFileSync(process.env.E2E_DATABASE_FILE!, database.url, { mode: 0o600 });

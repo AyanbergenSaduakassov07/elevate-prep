@@ -54,6 +54,14 @@ export function Dashboard({ data }: { data: Data }) {
       <PageHeader title={`welcome back, ${data.firstName.toLowerCase()}`} lead="Where your preparation stands and what to do next." />
       <div className="mt-6 space-y-6">
         <NextStep mocks={data.mocks} />
+        <Card>
+          <CardTitle action={<Link to="/achievements" className={textLink}>Achievements</Link>}>Your activity</CardTitle>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Stat label="XP" value={data.totals.xp} />
+            <Stat label="Day streak" value={data.totals.streakDays} hint={`Longest: ${data.totals.longestStreakDays}`} />
+            <Stat label="Practice questions" value={data.totals.practiceAnswered} hint={`${data.totals.practiceCorrect} answered correctly`} />
+          </div>
+        </Card>
         <div className="grid gap-6 xl:grid-cols-[3fr_2fr] xl:items-start">
           <div className="min-w-0 space-y-6">
             <Results attempts={data.attempts} />
