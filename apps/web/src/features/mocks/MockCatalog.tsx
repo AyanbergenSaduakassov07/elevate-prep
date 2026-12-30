@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AppShell } from "../../components/shells";
-import { Button, EmptyState, LinkButton, PageHeader, Unavailable } from "../../components/ui";
+import { Button, EmptyState, LinkButton, PageHeader } from "../../components/ui";
 import type { Mock } from "../../data/student-api";
 import { AccessBadges } from "./parts";
 
@@ -38,7 +38,7 @@ export function MockCatalog({ mocks }: { mocks: readonly Mock[] }) {
                 <AccessBadges mock={mock} />
               </div>
               {mock.access === "locked" ? (
-                <Unavailable reason="Payments are not open yet">Unlock {mock.title}</Unavailable>
+                <LinkButton to="/checkout" variant="secondary">Unlock {mock.title}</LinkButton>
               ) : (
                 <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }} variant="secondary" aria-label={`View details: ${mock.title}`}>View details</LinkButton>
               )}

@@ -1,6 +1,6 @@
 /** Read side: catalog, history, results, review and analytics for one user. */
 import {
-  DEMO_EXAM_CODE, getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, listAttemptSummaries,
+  DEMO_EXAM_CODE, getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, hasExamCredit, listAttemptSummaries,
   listPublishedExams, listTopics, type Database,
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
@@ -22,20 +22,22 @@ const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? 
 
 export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
   const mine = await summaries(db, userId);
-  const mocks = (await listPublishedExams(db)).map((exam) => {
+  const mocks = await Promise.all((await listPublishedExams(db)).map(async (exam) => {
     const attempts = mine.filter((a) => a.code === exam.code);
+    const openAttempt = attempts.some((a) => isOpen(a.status));
+    const included = !exam.isFree && (openAttempt || await hasExamCredit(db, userId, exam.templateId));
     const sections = exam.sections.map((s) => ({ name: s.title, questions: s.questions, minutes: Math.round(s.durationSeconds / 60) }));
     return {
       id: exam.code,
       title: exam.title,
       summary: sections.map((s) => `${s.name}: ${s.questions} questions in ${s.minutes} minutes`).join(". ") + ".",
-      access: exam.isFree ? "free" : "locked",
+      access: exam.isFree ? "free" : included ? "included" : "locked",
       status: attempts.some((a) => a.status === "submitted") ? "completed" : "not_started",
-      openAttempt: attempts.some((a) => isOpen(a.status)),
+      openAttempt,
       sections,
       demo: exam.code === DEMO_EXAM_CODE,
     } satisfies Mock;
-  });
+  }));
   return mocks.toSorted((a, b) => Number(a.demo) - Number(b.demo));
 }
 

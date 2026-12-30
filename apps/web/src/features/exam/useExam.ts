@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { finishExamSection, getExamState, saveExamAnswers, startExam } from "../../data/api";
 import type { AnswerOp, ExamState, Lease } from "../../data/types";
-import { answerOf, newAttempt, reduce, type Action, type Attempt, type Marks } from "./attempt";
+import { answerOf, newAttempt, reduce, reissue, type Action, type Attempt, type Marks } from "./attempt";
 
 const SAVE_DELAY_MS = 600;
 const RETRY_MS = 5000;
@@ -9,18 +9,19 @@ const RETRY_MS = 5000;
 type Running = Extract<ExamState, { phase: "question" }>;
 
 /** Storage that may be blocked; the exam still works, the caller warns. */
-function read<T>(key: string, fallback: T): T {
+type Store = "localStorage" | "sessionStorage";
+function read<T>(key: string, fallback: T, store: Store = "localStorage"): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = window[store].getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch (error) {
     if (error instanceof DOMException || error instanceof SyntaxError) return fallback;
     throw error;
   }
 }
-function write(key: string, value: unknown): boolean {
+function write(key: string, value: unknown, store: Store = "localStorage"): boolean {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    window[store].setItem(key, JSON.stringify(value));
     return true;
   } catch (error) {
     if (error instanceof DOMException) return false;
@@ -32,7 +33,7 @@ function write(key: string, value: unknown): boolean {
 export function useExam(mockId: string) {
   const [state, setState] = useState<ExamState | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
-  const [problem, setProblem] = useState<"not_found" | "locked" | "lease" | "network" | null>(null);
+  const [problem, setProblem] = useState<"not_found" | "locked" | "confirm" | "lease" | "network" | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [saved, setSaved] = useState(true);
   const [synced, setSynced] = useState(true);
@@ -51,13 +52,19 @@ export function useExam(mockId: string) {
 
   const outboxKey = () => `elevate.outbox.${attemptId.current}`;
   const marksKey = (section: number) => `elevate.marks.${attemptId.current}.${section}`;
+  /** Per tab, so it outlives the "Continue here" reload and no other tab can touch it. */
+  const refusedKey = () => `elevate.refused.${attemptId.current}`;
   const persist = () => setSaved(write(outboxKey(), outbox.current));
 
-  /** Another tab owns the attempt now. Replaying our refused answers later would overwrite its newer ones. */
+  /** Another tab owns the attempt now: set our unsent ops aside and write nothing more until reopened. */
   const takenOver = useCallback(() => {
     const mine = new Set(Object.values(outbox.current).map((op) => op.opId));
     const stored = Object.entries(read<Record<string, AnswerOp>>(outboxKey(), {}));
     write(outboxKey(), Object.fromEntries(stored.filter(([, op]) => !mine.has(op.opId))));
+    // shortcut: with storage blocked these are lost on reload, as the storage warning says.
+    write(refusedKey(), outbox.current, "sessionStorage");
+    lease.current = null;
+    clearTimeout(timer.current);
     outbox.current = {};
     setProblem("lease");
   }, []);
@@ -81,7 +88,26 @@ export function useExam(mockId: string) {
     setNow(Date.now());
   }, []);
 
-  const refresh = useCallback(async () => load(await getExamState({ data: { attemptId: attemptId.current } })), [load]);
+  const refresh = useCallback(async () => {
+    if (!lease.current) return;
+    const next = await getExamState({ data: { attemptId: attemptId.current } });
+    if (lease.current) load(next);
+  }, [load]);
+
+  /** Queues what a takeover set aside, for the questions the other device left unanswered. */
+  const requeue = useCallback((next: ExamState) => {
+    if (next.phase !== "question") return;
+    attemptId.current = next.attemptId;
+    const refused = Object.values(read<Record<string, AnswerOp>>(refusedKey(), {}, "sessionStorage"));
+    if (refused.length === 0) return;
+    const stored = read<Record<string, AnswerOp>>(outboxKey(), {});
+    const lastSeq = Math.max(next.lastClientSeq, ...Object.values(stored).map((op) => op.clientSeq));
+    const resent = reissue(refused, next.section.position, next.answers, lastSeq);
+    // An op another tab has queued for the same question is newer than ours.
+    outbox.current = { ...Object.fromEntries(resent.map((op) => [`${op.sectionPosition}:${op.position}`, op])), ...stored };
+    persist();
+    write(refusedKey(), {}, "sessionStorage");
+  }, []);
 
   const flush = useCallback(async () => {
     const ops = Object.values(outbox.current).slice(0, 100);
@@ -90,6 +116,7 @@ export function useExam(mockId: string) {
     busy.current = true;
     try {
       const result = await saveExamAnswers({ data: { attemptId: attemptId.current, ...lease.current, ops } });
+      if (!lease.current) return;
       if (!result.ok) return takenOver();
       const acked = new Set(result.acked);
       outbox.current = Object.fromEntries(Object.entries(outbox.current).filter(([, op]) => !acked.has(op.opId)));
@@ -104,18 +131,20 @@ export function useExam(mockId: string) {
     }
   }, [refresh, takenOver]);
 
-  const open = useCallback(async () => {
+  const open = useCallback(async (confirmSpend = false) => {
     setProblem(null);
     try {
-      const result = await startExam({ data: { mockId } });
+      const result = await startExam({ data: { mockId, confirmSpend } });
       if (result.kind !== "ok") return setProblem(result.kind);
       lease.current = result.lease;
+      requeue(result.state);
       load(result.state);
+      void flush();
     } catch (error) {
       console.error("could not open the mock", error);
       setProblem("network");
     }
-  }, [mockId, load]);
+  }, [mockId, load, requeue, flush]);
 
   useEffect(() => {
     if (started.current) return;
@@ -151,6 +180,15 @@ export function useExam(mockId: string) {
     return () => clearInterval(id);
   }, [expired, flush, refresh]);
 
+  // A lost reply does not mean the section is still open, and its clock may be running: ask the server.
+  useEffect(() => {
+    if (!finishFailed) return;
+    const ask = () => void refresh().catch((error) => console.error("could not reach the server", error));
+    ask();
+    const id = setInterval(ask, 2000);
+    return () => clearInterval(id);
+  }, [finishFailed, refresh]);
+
   const dispatch = useCallback((action: Action) => {
     const live = current.current;
     if (!live) return;
@@ -183,6 +221,7 @@ export function useExam(mockId: string) {
         attemptId: attemptId.current, ...lease.current, position: live.state.section.position,
         ops: Object.values(outbox.current).slice(0, 100),
       } });
+      if (!lease.current) return;
       if (next.phase === "lease") return takenOver();
       outbox.current = {};
       persist();

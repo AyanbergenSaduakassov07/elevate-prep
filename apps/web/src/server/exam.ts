@@ -1,7 +1,7 @@
 /** The exam service. Every function takes the session's user id and only ever touches that user's attempts. */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  getAttemptQuestions, listAttemptSummaries, listPublishedExams, startAttempt, withOwnedAttempt,
+  getAttemptQuestions, hasExamCredit, listAttemptSummaries, listPublishedExams, startAttempt, withOwnedAttempt,
   type CompletionReason, type Database, type ExamVersion, type OwnedAttemptWriter,
 } from "@elevate/database";
 import { scoreAttempt, type ScorableQuestion } from "@elevate/domain";
@@ -142,20 +142,23 @@ async function attach(db: Database, userId: string, attemptId: string, title: st
   return { lease: { leaseToken, leaseEpoch: result.attempt.leaseEpoch }, state: await view(db, userId, attemptId, title, result) };
 }
 
-export type StartResult = { kind: "not_found" | "locked" } | { kind: "ok"; lease: Lease; state: ExamState };
+export type StartResult = { kind: "not_found" | "locked" | "confirm" } | { kind: "ok"; lease: Lease; state: ExamState };
 
-/** Starts a free mock, or resumes the user's open attempt at it. */
-export async function startExam(db: Database, userId: string, code: string): Promise<StartResult> {
+/** Starts a mock (a paid one costs a credit, only once confirmed), or resumes the user's open attempt at it for nothing. */
+export async function startExam(db: Database, userId: string, code: string, confirmSpend = false): Promise<StartResult> {
   let attemptId = (await listAttemptSummaries(db, userId)).find((a) => a.code === code && isOpen(a.status))?.id;
   let title = "";
   if (!attemptId) {
     const [exam] = await listPublishedExams(db, code);
     if (!exam) return { kind: "not_found" };
-    // shortcut: no paid starts until checkout issues real credits; then pass the entitlement id here.
-    if (!exam.isFree) return { kind: "locked" };
     title = exam.title;
+    if (!exam.isFree && !confirmSpend) {
+      return { kind: await hasExamCredit(db, userId, exam.templateId) ? "confirm" : "locked" };
+    }
     const started = await startAttempt(db, userId, { examVersionId: exam.versionId });
-    if (started.kind !== "started" && started.kind !== "already_open") return { kind: "not_found" };
+    if (started.kind !== "started" && started.kind !== "already_open") {
+      return { kind: started.kind === "entitlement_unavailable" ? "locked" : "not_found" };
+    }
     attemptId = started.attempt.id;
   }
   const attached = await attach(db, userId, attemptId, title);

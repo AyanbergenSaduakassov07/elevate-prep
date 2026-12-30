@@ -59,3 +59,49 @@ test("register, verify, sit the mock, submit, read results and review", async ({
   await open(other, review);
   await expect(other.getByText("Attempt not found")).toBeVisible();
 });
+
+test("a paid mock is blocked until the test payment, then starts and spends one attempt", async ({ page }) => {
+  await registerAndLogIn(page, `p-${randomUUID()}@example.test`);
+
+  await open(page, "/exam/paid-mock");
+  await expect(page.getByText("This mock is locked")).toBeVisible();
+
+  await open(page, "/mocks/paid-mock");
+  await page.getByRole("link", { name: "Unlock this mock" }).click();
+  await expect(page.getByText("This is a test payment.")).toBeVisible();
+  await page.getByLabel(/I understand this is a test payment/).check();
+  await page.getByRole("button", { name: "Pay (test, no money)" }).click();
+  await expect(page.getByText("Test payment approved.")).toBeVisible();
+
+  await open(page, "/purchases");
+  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
+
+  // Loading the URL spends nothing.
+  await open(page, "/exam/paid-mock");
+  await expect(page.getByRole("button", { name: "Use one paid attempt and start" })).toBeVisible();
+  await open(page, "/purchases");
+  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
+
+  await open(page, "/exam/paid-mock");
+  await page.getByRole("button", { name: "Use one paid attempt and start" }).click();
+  await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
+
+  await open(page, "/purchases");
+  await expect(page.getByText("Paid mock attempts left: 2")).toBeVisible();
+});
+
+test("a practice answer is saved and shows up in history and XP", async ({ page }) => {
+  await registerAndLogIn(page, `q-${randomUUID()}@example.test`);
+  await open(page, "/practice/mixed-math");
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Check answer" }).click();
+  await expect(page.getByRole("button", { name: "Next question" })).toBeVisible();
+
+  await open(page, "/history");
+  await expect(page.getByRole("region", { name: "Practice history" })).toContainText("Mixed set");
+  await open(page, "/achievements");
+  await expect(page.getByRole("heading", { name: "Warming up" })).toBeVisible();
+  await expect(page.getByText("Earned")).toBeVisible();
+});

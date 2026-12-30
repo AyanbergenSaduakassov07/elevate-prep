@@ -46,10 +46,19 @@ function Exam({ mockId }: { mockId: string }) {
   if (problem === "locked" || problem === "not_found") {
     return <Gate title={problem === "locked" ? "This mock is locked" : "Mock not found"}>{back}</Gate>;
   }
+  if (problem === "confirm") {
+    return (
+      <Gate title="Start a paid mock?">
+        <p className="mt-2 text-muted">Starting uses one of your paid attempts. The section clock begins at once.</p>
+        <Button className="mt-4" onClick={() => void session.open(true)}>Use one paid attempt and start</Button>
+        <div>{back}</div>
+      </Gate>
+    );
+  }
   if (problem === "lease") {
     return (
       <Gate title="Open in another tab">
-        <p className="mt-2 text-muted">This attempt was opened somewhere else. Continue there, or take over here with the latest saved answers. Changes made in this tab after that are not saved.</p>
+        <p className="mt-2 text-muted">This attempt was opened somewhere else. Continue there, or take over here. Unsent answers from this tab are then added to questions that have no saved answer yet; saved answers stay as they are.</p>
         <Button className="mt-4" onClick={() => window.location.reload()}>Continue here</Button>
       </Gate>
     );
@@ -200,7 +209,7 @@ function Shell({ session, exam, attempt }: { session: Session; exam: Running; at
         {title} · practice mock · not the official test
       </p>
       <p role="status" className={online && saved && synced && !finishFailed ? "sr-only" : "bg-warn-bg px-4 py-2 text-center text-sm font-semibold text-warn"}>
-        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device. Reconnect before the section time ends, or they will not count." : finishFailed ? "The section was not finished. Try again." : !synced ? "Saving failed. Retrying…" : ""}
+        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device. Reconnect before the section time ends, or they will not count." : [finishFailed && "We could not confirm that the section was finished. Checking with the server…", !synced && "Saving failed. Retrying…"].filter(Boolean).join(" ")}
       </p>
 
       <main id="workspace" tabIndex={-1} className="min-h-0 flex-1" style={{ zoom: textSize / 100 }}>

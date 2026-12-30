@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "../client.ts";
-import { examQuestionSets, examSections, examVersions, questionOptions, questionVersions } from "../schema/content.ts";
+import { examQuestionSets, examSections, examTemplates, examVersions, questionOptions, questionVersions } from "../schema/content.ts";
 import { attemptAnswers, attemptEvents, attempts, attemptSections, results } from "../schema/exam.ts";
 import { user } from "../schema/identity.ts";
 import { outboxJobs } from "../schema/outbox.ts";
@@ -9,6 +9,7 @@ import {
   getExamAnswerKeys, getExamQuestions, getExamSnapshot, type DatabaseReader, type DatabaseTransaction,
   type ExamAnswerKey, type ExamQuestion, type ExamVersion,
 } from "./content.ts";
+import { awardXp, listCountedMocks, refreshStreak, XP } from "./learning.ts";
 import { consumeExamCredit } from "./payments.ts";
 
 export type Attempt = typeof attempts.$inferSelect;
@@ -90,7 +91,6 @@ export async function getDatabaseTime(db: DatabaseReader): Promise<Date> {
 
 export interface StartAttemptInput {
   examVersionId: string;
-  entitlementId?: string;
   leaseTokenHash?: Buffer;
 }
 
@@ -99,6 +99,7 @@ export type StartAttemptResult =
   | { kind: "already_open"; attempt: Attempt }
   | { kind: "unavailable" | "entitlement_unavailable" };
 
+/** A mock that is not free costs one credit, spent in the same transaction that creates the attempt. */
 export async function startAttempt(db: Database, userId: string, input: StartAttemptInput): Promise<StartAttemptResult> {
   return db.transaction(async (tx) => {
     const [account] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
@@ -111,11 +112,12 @@ export async function startAttempt(db: Database, userId: string, input: StartAtt
     const [version] = await tx.select().from(examVersions)
       .where(and(eq(examVersions.id, input.examVersionId), eq(examVersions.status, "published"))).for("share");
     if (!version) return { kind: "unavailable" };
-    if (input.entitlementId && !await consumeExamCredit(tx, userId, input.entitlementId, version.templateId)) {
-      return { kind: "entitlement_unavailable" };
-    }
+    const [template] = await tx.select({ isFree: examTemplates.isFree }).from(examTemplates)
+      .where(eq(examTemplates.id, version.templateId));
+    const entitlementId = template!.isFree ? undefined : await consumeExamCredit(tx, userId, version.templateId);
+    if (!template!.isFree && !entitlementId) return { kind: "entitlement_unavailable" };
     const [attempt] = await tx.insert(attempts).values({
-      userId, examVersionId: version.id, entitlementId: input.entitlementId,
+      userId, examVersionId: version.id, entitlementId,
       status: "in_progress", currentSection: 1, leaseEpoch: input.leaseTokenHash ? 1 : 0,
       leaseTokenHash: input.leaseTokenHash, startedAt: sql`statement_timestamp()`,
     }).returning();
@@ -331,6 +333,11 @@ async function finalize(
   await tx.update(attempts).set({
     status: "submitted", submitReason, submittedAt, scoredAt: submittedAt, updatedAt: sql`clock_timestamp()`,
   }).where(owner(userId, attemptId));
+  // Same user lock as startAttempt and practice, so streak recounts cannot miss each other.
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
+  const counted = (await listCountedMocks(tx, userId)).find((m) => m.attemptId === attemptId);
+  if (counted) await awardXp(tx, userId, "exam_submit", counted.templateId, XP.examSubmit);
+  await refreshStreak(tx, userId);
   await tx.insert(outboxJobs).values({ attemptId, type: "attempt_scored" }).onConflictDoNothing();
   return result ?? getResult(tx, userId, attemptId);
 }

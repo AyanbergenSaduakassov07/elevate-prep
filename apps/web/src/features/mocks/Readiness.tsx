@@ -59,6 +59,7 @@ export function Readiness({ mock }: { mock: Mock }) {
           ) : (
             <div className="my-4"><Check checked={ready} onChange={(e) => setReady(e.target.checked)}>I am ready. I understand the clock starts when the mock opens.</Check></div>
           )}
+          {mock.access === "included" && !mock.openAttempt && <p className="mb-3 text-sm">Starting this mock uses one paid attempt.</p>}
           {canStart ? (
             <LinkButton to="/exam/$mockId" params={{ mockId: mock.id }}>{action}</LinkButton>
           ) : (

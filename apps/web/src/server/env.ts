@@ -7,6 +7,8 @@ const schema = z.object({
   NODE_ENV: z.string().optional(),
   // The only mail sender writes links (which sign people in) to the log and to MAIL_LOG_FILE.
   ALLOW_LOG_MAIL: z.literal("true").optional(),
+  // "mock" turns on test checkout (no money). There is no real payment provider.
+  PAYMENTS_PROVIDER: z.literal("mock").optional(),
   MAIL_LOG_FILE: z.string().min(1).optional(),
   // Client address for rate limits: set only what your own proxy overwrites or appends to.
   TRUSTED_IP_HEADER: z.string().min(1).optional(),

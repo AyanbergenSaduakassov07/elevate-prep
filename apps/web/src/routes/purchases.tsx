@@ -1,4 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getPurchases } from "../data/api";
 import { Purchases } from "../features/account/Purchases";
+import { loadStates } from "../features/mocks/states";
 
-export const Route = createFileRoute("/purchases")({ component: Purchases });
+export const Route = createFileRoute("/purchases")({
+  loader: () => getPurchases(),
+  component: () => <Purchases data={Route.useLoaderData()} />,
+  ...loadStates,
+});

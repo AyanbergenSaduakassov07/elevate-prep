@@ -25,7 +25,15 @@ export function History({ data }: { data: Data }) {
         </section>
         <section>
           <CardTitle>Practice sets</CardTitle>
-          <EmptyState title="Practice results are not saved yet" action={<LinkButton to="/practice" variant="secondary">Start practising</LinkButton>} />
+          {data.practice.length === 0 ? (
+            <EmptyState title="No practice yet" action={<LinkButton to="/practice" variant="secondary">Start practising</LinkButton>} />
+          ) : (
+            <Table
+              caption="Practice history"
+              head={["Set", "Date", "Correct"]}
+              rows={data.practice.map((p) => ({ key: p.id, cells: [p.topic, formatDay(p.date), `${p.correct} / ${p.answered}`] }))}
+            />
+          )}
         </section>
       </div>
     </AppShell>

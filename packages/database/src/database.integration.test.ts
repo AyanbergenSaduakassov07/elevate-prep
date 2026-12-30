@@ -11,8 +11,8 @@ import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDatabaseConnection, type DatabaseConnection } from "./client.ts";
 import { getExamQuestions, getPublishedExamVersion, getExamAnswerKeys } from "./repositories/content.ts";
-import { seedDemoExam } from "./seed.ts";
-import { examQuestionSets, examVersions, questionOptions } from "./schema/content.ts";
+import { DEMO_EXAM_CODE, seedDemoExam } from "./seed.ts";
+import { examQuestionSets, examTemplates, examVersions, questionOptions } from "./schema/content.ts";
 
 import {
   getAttempt, getAttemptAnswerKeys, getAttemptAnswers, getAttemptEvent, getAttemptQuestions, getDatabaseTime, getResult,
@@ -160,7 +160,7 @@ test("mock checkout snapshots purchases and grants credits once", async () => {
     sku: "test-mock-credits", title: "Fictional credits", priceMinor: 500n, grants: { mock_credits: 2 },
   }).returning();
   assert.ok(product);
-  const create = () => createMockOrder(db, userId, product.id, "test-checkout");
+  const create = () => createMockOrder(db, userId, product.sku, "test-checkout");
   const [order, retry] = await Promise.all([create(), create()]);
   assert.ok(order);
   assert.equal(retry?.id, order.id);
@@ -176,13 +176,16 @@ test("mock checkout snapshots purchases and grants credits once", async () => {
   assert.equal(paid?.amountMinor, 500n);
   assert.deepEqual(await listEntitlements(db, otherId), []);
   const versionId = await seedDemoExam(db);
-  assert.deepEqual(await startAttempt(db, otherId, { examVersionId: versionId, entitlementId: credits[0]!.id }),
-    { kind: "entitlement_unavailable" });
-  const starts = await Promise.all([1, 2].map(() => startAttempt(db, userId, {
-    examVersionId: versionId, entitlementId: credits[0]!.id,
-  })));
-  assert.deepEqual(starts.map((result) => result.kind).sort(), ["already_open", "started"]);
-  assert.equal((await listEntitlements(db, userId))[0]?.creditsUsed, 1);
+  const demo = eq(examTemplates.code, DEMO_EXAM_CODE);
+  await db.update(examTemplates).set({ isFree: false }).where(demo);
+  try {
+    assert.deepEqual(await startAttempt(db, otherId, { examVersionId: versionId }), { kind: "entitlement_unavailable" });
+    const starts = await Promise.all([1, 2].map(() => startAttempt(db, userId, { examVersionId: versionId })));
+    assert.deepEqual(starts.map((result) => result.kind).sort(), ["already_open", "started"]);
+    assert.equal((await listEntitlements(db, userId))[0]?.creditsUsed, 1);
+  } finally {
+    await db.update(examTemplates).set({ isFree: true }).where(demo);
+  }
 });
 
 const zeroScore = {

@@ -29,6 +29,14 @@ const savedAnswers = async (email: string) => sql(
 
 const radios = (page: Page) => page.getByRole("radiogroup").getByRole("radio");
 const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
+const reviewPage = async (page: Page) => {
+  await page.getByRole("button", { name: /^Question \d+ of/ }).click();
+  await page.getByRole("button", { name: "Go to review page" }).click();
+};
+const finishSection = async (page: Page) => {
+  await page.getByRole("main").getByRole("button", { name: "Finish section" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Finish section" }).click();
+};
 
 async function startMock(page: Page) {
   const email = newEmail();
@@ -80,20 +88,16 @@ test("keeps answers given offline and sends them on reconnect", async ({ page, c
 
 test("says so when a section cannot be finished offline, and finishes after reconnect", async ({ page, context }) => {
   await startMock(page);
-  const finish = async () => {
-    await page.getByRole("main").getByRole("button", { name: "Finish section" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Finish section" }).click();
-  };
-  await page.getByRole("button", { name: /^Question \d+ of/ }).click();
-  await page.getByRole("button", { name: "Go to review page" }).click();
+  await reviewPage(page);
   await context.setOffline(true);
-  await finish();
+  await finishSection(page);
   await expect(page.getByText("You are offline.")).toBeVisible();
   await context.setOffline(false);
   // Nothing is waiting to be saved, so no failure message may stay behind.
   await expect(page.getByText(/You are offline|Saving failed/)).toBeHidden({ timeout: 15_000 });
-  await expect(page.getByText("The section was not finished.")).toBeVisible();
-  await finish();
+  // The server is asked again and reports the section as still running.
+  await expect(page.getByText("We could not confirm")).toBeHidden({ timeout: 15_000 });
+  await finishSection(page);
   await expect(page.getByRole("heading", { name: "Section 2: Critical Thinking" })).toBeVisible();
 });
 
@@ -120,6 +124,58 @@ test("hands the attempt to the newest tab without losing or overwriting answers"
   await radios(second).nth(3).check({ force: true });
   await expect(second.getByRole("heading", { name: "Open in another tab" })).toBeVisible();
   await expect(radios(page).nth(1)).toBeChecked();
+});
+
+test("moves on when the finish response is lost after the server closed the section", async ({ page }) => {
+  await startMock(page);
+  await reviewPage(page);
+  let lost = false;
+  await page.route("**/_serverFn/**", async (route) => {
+    if (lost || route.request().method() !== "POST") return route.continue();
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  await finishSection(page);
+  await expect(page.getByRole("heading", { name: "Section 2: Critical Thinking" })).toBeVisible({ timeout: 15_000 });
+});
+
+test("shows a failed save next to an unconfirmed finish", async ({ page }) => {
+  await startMock(page);
+  await reviewPage(page);
+  await page.route("**/_serverFn/**", (route) => route.abort());
+  await finishSection(page);
+  await expect(page.getByText("We could not confirm")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await radios(page).first().check({ force: true });
+  await expect(page.getByText(/We could not confirm.*Saving failed/)).toBeVisible();
+});
+
+test("resends answers the other device never touched, then leaves the old tab silent", async ({ page, context }) => {
+  const email = await startMock(page);
+  await endsIn(email, 60);
+  await page.reload();
+  await radios(page).first().check({ force: true });
+  await expect.poll(() => savedAnswers(email)).toHaveLength(1);
+
+  const second = await context.newPage();
+  await open(second, "/exam/fixture-mock");
+  await radios(second).nth(1).check({ force: true });
+  await expect.poll(() => savedAnswers(email)).toEqual([{ q: 1, label: "B" }]);
+
+  await next(page);
+  await radios(page).nth(2).check({ force: true });
+  await expect(page.getByRole("heading", { name: "Open in another tab" })).toBeVisible();
+
+  // Past the deadline the old tab used to keep asking the server.
+  await endsIn(email, 600);
+  let requests = 0;
+  page.on("request", (request) => { if (request.url().includes("/_serverFn/")) requests += 1; });
+  await page.waitForTimeout(62_000);
+  expect(requests).toBe(0);
+
+  await page.getByRole("button", { name: "Continue here" }).click();
+  await expect.poll(() => savedAnswers(email), { timeout: 15_000 }).toEqual([{ q: 1, label: "B" }, { q: 2, label: "C" }]);
 });
 
 test("resets the password through the logged link", async ({ page }) => {

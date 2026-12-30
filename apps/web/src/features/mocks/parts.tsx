@@ -27,7 +27,7 @@ export function BackLink({ mockId, children }: { mockId?: string; children: Reac
 export function Locked({ mock }: { mock: Mock }) {
   return (
     <AppShell>
-      <EmptyState title={`${mock.title} is locked`} action={<LinkButton to="/mocks">Back to mock exams</LinkButton>}>
+      <EmptyState title={`${mock.title} is locked`} action={<LinkButton to="/checkout">Unlock it</LinkButton>}>
         Your current access does not include this mock.
       </EmptyState>
     </AppShell>

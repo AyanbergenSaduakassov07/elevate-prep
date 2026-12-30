@@ -8,6 +8,7 @@ import {
   examQuestionSets, examSections, examTemplates, examVersions, questionOptions,
   questions, questionVersions, subjects, topics,
 } from "./schema/content.ts";
+import { products } from "./schema/payments.ts";
 
 const common = z.object({
   id: z.string().min(1),
@@ -28,7 +29,11 @@ const criticalThinking = z.object({
   subject: z.literal("Critical Thinking"), questions: z.array(mcq).length(33), openQuestion,
 });
 type FixtureQuestion = z.infer<typeof mcq> | z.infer<typeof openQuestion>;
-export const topicCode = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** A readable slug for ASCII names; a hash otherwise, so names that differ only outside ASCII stay apart. */
+export function topicCode(name: string): string {
+  const slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug && /^[\x00-\x7f]*$/.test(name) ? slug : createHash("sha256").update(name).digest("hex").slice(0, 16);
+}
 const difficulty = { easy: 1, medium: 3, hard: 5 };
 /** The seeded exam is practice filler: the app never suggests it as a next step. */
 export const DEMO_EXAM_CODE = "fictional-fixture-v1";
@@ -83,17 +88,35 @@ async function seedQuestion(tx: DatabaseTransaction, subjectId: string, item: Fi
   return version!.id;
 }
 
+const PRACTICE_CODE = "practice-demo-v1";
+
 /** Loads original fictional practice content under a reserved template code. */
-export async function seedDemoExam(db: Database): Promise<string> {
+export const seedDemoExam = (db: Database) =>
+  seedExam(db, { code: DEMO_EXAM_CODE, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock" });
+
+/** The practice pool: only questions of "practice" templates are served with their answers outside an exam. */
+export const seedPractice = (db: Database) =>
+  seedExam(db, { code: PRACTICE_CODE, title: "Fictional practice questions", mode: "practice" });
+
+/** Placeholder price until the client decides. Only the mock payment provider can sell it. */
+export async function seedProducts(db: Database): Promise<void> {
+  await db.insert(products).values({
+    sku: "mock-pack-3", title: "Mock pack (3 mock attempts)", priceMinor: 24_900_00n, grants: { mock_credits: 3 },
+  }).onConflictDoNothing({ target: products.sku });
+}
+
+async function seedExam(
+  db: Database, exam: { code: string; title: string; mode: "cardiff_mock" | "practice" },
+): Promise<string> {
   const fixture = await loadFixture();
   return db.transaction(async (tx) => {
     const [template] = await tx.insert(examTemplates).values({
-      code: DEMO_EXAM_CODE, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock", isFree: true,
+      ...exam, isFree: true,
     }).onConflictDoNothing({ target: examTemplates.code }).returning({ id: examTemplates.id });
     if (!template) {
       const [existing] = await tx.select({ id: examVersions.id }).from(examVersions)
         .innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))
-        .where(sql`${examTemplates.code} = ${DEMO_EXAM_CODE} and ${examVersions.versionNo} = 1`);
+        .where(sql`${examTemplates.code} = ${exam.code} and ${examVersions.versionNo} = 1`);
       if (!existing) throw new Error("Reserved fixture template exists without its initial version");
       return existing.id;
     }

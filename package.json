@@ -16,6 +16,7 @@
     "db:down": "docker compose -f infrastructure/docker-compose.yml down",
     "db:migrate": "pnpm --filter @elevate/database db:migrate",
     "db:seed": "pnpm --filter @elevate/database db:seed",
+    "make:admin": "pnpm --filter @elevate/database make:admin",
     "import:mock": "pnpm --filter @elevate/web import:mock",
     "e2e": "pnpm --filter @elevate/web e2e",
     "start": "pnpm --filter @elevate/web start"

@@ -9,13 +9,14 @@ export interface PublishedExam {
   code: string;
   title: string;
   isFree: boolean;
+  templateId: string;
   versionId: string;
   sections: { position: number; subjectCode: string; title: string; durationSeconds: number; questions: number }[];
 }
 
 export async function listPublishedExams(db: DatabaseReader, code?: string): Promise<PublishedExam[]> {
   const rows = await db.select({
-    code: examTemplates.code, title: examTemplates.title, isFree: examTemplates.isFree, versionId: examVersions.id,
+    code: examTemplates.code, title: examTemplates.title, isFree: examTemplates.isFree, templateId: examTemplates.id, versionId: examVersions.id,
     position: examSections.position, subjectCode: subjects.code, sectionTitle: examSections.title,
     durationSeconds: examSections.durationSeconds,
     questions: sql<number>`count(${examQuestionSets.position})::int`,
@@ -24,7 +25,7 @@ export async function listPublishedExams(db: DatabaseReader, code?: string): Pro
     .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
     .innerJoin(subjects, eq(subjects.id, examSections.subjectId))
     .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
-    .where(and(eq(examVersions.status, "published"), code === undefined ? undefined : eq(examTemplates.code, code)))
+    .where(and(eq(examVersions.status, "published"), eq(examTemplates.mode, "cardiff_mock"), code === undefined ? undefined : eq(examTemplates.code, code)))
     .groupBy(examTemplates.id, examVersions.id, examSections.id, subjects.id)
     .orderBy(asc(examTemplates.title), asc(examTemplates.id), asc(examSections.position));
   const exams = new Map<string, PublishedExam>();

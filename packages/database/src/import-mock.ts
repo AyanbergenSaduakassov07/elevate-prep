@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import type { DatabaseTransaction } from "./repositories/content.ts";
 import {
@@ -45,7 +45,7 @@ async function insertQuestion(
   tx: DatabaseTransaction, subjectId: string, { question, stem, hash }: ReturnType<typeof planned>[number]["items"][number],
 ): Promise<string> {
   const name = question.topic ?? "General";
-  const code = topicCode(name) || createHash("sha256").update(name).digest("hex").slice(0, 16);
+  const code = topicCode(name);
   await tx.insert(topics).values({ subjectId, code, name }).onConflictDoNothing({ target: [topics.subjectId, topics.code] });
   const [topic] = await tx.select({ id: topics.id }).from(topics).where(and(eq(topics.subjectId, subjectId), eq(topics.code, code)));
   const [row] = await tx.insert(questions).values({ subjectId }).returning({ id: questions.id });
@@ -73,18 +73,34 @@ async function storedHashes(tx: DatabaseTransaction, versionId: string): Promise
   return rows.map((row) => row.hash).join();
 }
 
+/** Takes the questions of this exam's replaced versions out of the bank, unless a live exam still uses them. */
+async function archiveReplaced(tx: DatabaseTransaction, templateId: string): Promise<void> {
+  const used = () => tx.select({ id: questionVersions.questionId }).from(examVersions)
+    .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
+    .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
+    .innerJoin(questionVersions, eq(questionVersions.id, examQuestionSets.questionVersionId));
+  await tx.update(questions).set({ archivedAt: sql`now()` }).where(and(
+    isNull(questions.archivedAt),
+    inArray(questions.id, used().where(and(eq(examVersions.templateId, templateId), eq(examVersions.status, "archived")))),
+    notInArray(questions.id, used().where(eq(examVersions.status, "published"))),
+  ));
+}
+
 /**
- * Publishes a mock as a free exam. Importing the same file again changes nothing; changed content needs a
+ * Publishes a mock as free or paid. Importing the same file again only applies that choice; changed content needs a
  * higher mock.version, which replaces the live one (running attempts keep the version they started).
  */
-export async function importMock(db: Database, content: MockInput): Promise<{ versionId: string; created: boolean }> {
+export async function importMock(
+  db: Database, content: MockInput, { isFree }: { isFree: boolean },
+): Promise<{ versionId: string; created: boolean }> {
   const sections = planned(content);
   const { mock } = content;
   return db.transaction(async (tx) => {
-    await tx.insert(examTemplates).values({ code: mock.id, title: mock.title, mode: "cardiff_mock", isFree: true })
+    await tx.insert(examTemplates).values({ code: mock.id, title: mock.title, mode: "cardiff_mock", isFree })
       .onConflictDoNothing({ target: examTemplates.code });
     const [template] = await tx.select({ id: examTemplates.id }).from(examTemplates)
       .where(eq(examTemplates.code, mock.id)).for("update");
+    await tx.update(examTemplates).set({ isFree }).where(eq(examTemplates.id, template!.id));
     const versions = await tx.select({ id: examVersions.id, no: examVersions.versionNo }).from(examVersions)
       .where(eq(examVersions.templateId, template!.id));
     const same = versions.find((v) => v.no === mock.version);
@@ -118,6 +134,7 @@ export async function importMock(db: Database, content: MockInput): Promise<{ ve
       }
     }
     await tx.update(examVersions).set({ status: "published" }).where(eq(examVersions.id, version!.id));
+    await archiveReplaced(tx, template!.id);
     return { versionId: version!.id, created: true };
   });
 }
