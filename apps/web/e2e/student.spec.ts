@@ -65,9 +65,9 @@ test("register, verify, sit the mock, submit, read results and review", async ({
   // Too few answers to count, so no XP, badge or celebration.
   await expect(page.getByRole("status").filter({ hasText: "XP" })).toHaveCount(0);
 
-  // Nothing left to prepare: the dashboard now points at the review (walkthrough bug 5).
+  // Nothing left to prepare: the dashboard now offers a retake (walkthrough bug 5).
   await open(page, "/dashboard");
-  await expect(page.getByRole("region", { name: "Review your answers" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Retake: Fixture mock" })).toBeVisible();
 
   const other = await (await browser.newContext()).newPage();
   await registerAndLogIn(other, `b-${randomUUID()}@example.test`);

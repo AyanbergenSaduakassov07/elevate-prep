@@ -45,7 +45,7 @@ pnpm make:admin you@example.com student            # take the role away
 
 The change is recorded in `audit_logs`.
 
-A paid mock costs one credit per attempt (resuming costs nothing). To try checkout set `PAYMENTS_PROVIDER=mock`;
+A paid mock is unlocked by one purchase, with unlimited retakes; credits granted by hand cover one attempt each.
 it is a test payment and no money moves. Practice questions come only from `practice` templates, never from mocks.
 
 Private material belongs outside the repository; `content/private/` is ignored.
@@ -67,3 +67,9 @@ pnpm start           # production server on PORT (3000); needs ALLOW_LOG_MAIL=tr
 
 Not built yet: a real payment provider, real email, a sweeper for abandoned attempts (they are scored the next time their
 owner opens the app), and, in the admin area, image upload, role changes and account suspension.
+
+## Status
+
+See [docs/STATUS.md](docs/STATUS.md) for what works, what is unverified and the known issues.
+
+Independent preparation platform; not affiliated with Cardiff University. No licence is granted: all rights reserved.
