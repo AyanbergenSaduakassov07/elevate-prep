@@ -1,0 +1,4 @@
+id,section,number,kind,topic,passage_id,stem,image_file,image_alt,option_a,option_a_image,option_a_image_alt,option_b,option_b_image,option_b_image_alt,option_c,option_c_image,option_c_image_alt,option_d,option_d_image,option_d_image_alt,option_e,option_e_image,option_e_image_alt,answer,explanation
+ex-m1,MATH,1,MCQ,Percentages,,"What is $15\%$ of $240$?",,,$36$,,,$24$,,,$30$,,,$40$,,,,,,A,"$0.15 	imes 240 = 36$."
+ex-ct1,CT,1,MCQ,Inference,p1,"Which statement follows with certainty?",,,"Longer hours caused the rise.",,,"Borrowing rose after the hours changed.",,,"The library will close earlier.",,,"Nobody borrowed books in March.",,,,,,B,"The passage gives the order of events, not the cause."
+ex-ct2,CT,2,OPEN,Argument,p1,"Do the figures show that longer hours work? Explain.",,,,,,,,,,,,,,,,,,,
