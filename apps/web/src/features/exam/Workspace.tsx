@@ -200,7 +200,7 @@ function Shell({ session, exam, attempt }: { session: Session; exam: Running; at
         {title} · practice mock · not the official test
       </p>
       <p role="status" className={online && saved && synced && !finishFailed ? "sr-only" : "bg-warn-bg px-4 py-2 text-center text-sm font-semibold text-warn"}>
-        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device and sent when you reconnect." : finishFailed ? "The section was not finished. Try again." : !synced ? "Saving failed. Retrying…" : ""}
+        {!saved ? "This browser is blocking storage. Answers not yet saved to the server will be lost if you reload." : !online ? "You are offline. Answers are kept on this device. Reconnect before the section time ends, or they will not count." : finishFailed ? "The section was not finished. Try again." : !synced ? "Saving failed. Retrying…" : ""}
       </p>
 
       <main id="workspace" tabIndex={-1} className="min-h-0 flex-1" style={{ zoom: textSize / 100 }}>
