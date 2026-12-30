@@ -19,6 +19,8 @@ type Report = (path: (string | number)[], message: string) => void;
 // same limits as question_assets in docs/architecture/DATABASE.md
 const IMAGE_TYPES = /\.(png|jpe?g|webp)$/i;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+// everything but LF and CRLF: a tab or form feed is usually "\times" or "\frac" with a single backslash
+const CONTROL = /[\x00-\x09\x0B\x0C\x0E-\x1F\x7F-\x9F]|\r(?!\n)/;
 
 export function formatError({ path, message, questionId, row }: ContentError): string {
   const where = [row && `row ${row}`, questionId, path].filter(Boolean).join(" ");
@@ -42,6 +44,7 @@ export function parseContent(input: unknown, baseDir: string): ContentResult {
     return { ok: false, errors };
   }
   const content = parsed.data;
+  checkControlCharacters(content, [], report);
   checkReferences(content, report);
   checkNumbering(content, report);
   content.passages.forEach((passage, i) => {
@@ -52,15 +55,27 @@ export function parseContent(input: unknown, baseDir: string): ContentResult {
   return errors.length ? { ok: false, errors } : { ok: true, content };
 }
 
+function checkControlCharacters(value: unknown, path: (string | number)[], report: Report): void {
+  if (typeof value === "string") {
+    if (CONTROL.test(value)) report(path, "contains a tab or control character (in JSON, write LaTeX backslashes twice)");
+  } else if (typeof value === "object" && value !== null) {
+    for (const [key, child] of Object.entries(value)) {
+      checkControlCharacters(child, [...path, Array.isArray(value) ? Number(key) : key], report);
+    }
+  }
+}
+
 function checkReferences({ mock, passages, questions }: Content, report: Report): void {
-  const unique = (ids: string[], path: string[], what: string) => {
-    for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) report(path, `duplicate ${what} "${id}"`);
+  const unique = (ids: string[], path: (index: number) => (string | number)[], what: string) => {
+    ids.forEach((id, i) => {
+      if (ids.indexOf(id) !== i) report(path(i), `duplicate ${what} "${id}"`);
+    });
   };
   const sections = mock.sections.map((s) => s.id);
   const passageIds = passages.map((p) => p.id);
-  unique(sections, ["mock", "sections"], "section");
-  unique(passageIds, ["passages"], "passage id");
-  unique(questions.map((q) => q.id), ["questions"], "question id");
+  unique(sections, (i) => ["mock", "sections", i, "id"], "section");
+  unique(passageIds, (i) => ["passages", i, "id"], "passage id");
+  unique(questions.map((q) => q.id), (i) => ["questions", i, "id"], "question id");
   questions.forEach((q, i) => {
     if (!sections.includes(q.section)) report(["questions", i, "section"], `section ${q.section} is not listed in mock.sections`);
     if (q.passageId !== undefined && !passageIds.includes(q.passageId)) {
@@ -102,7 +117,7 @@ function checkQuestion(q: Question, path: (string | number)[], baseDir: string, 
   }
   const ids = q.options.map((o) => o.id);
   if (ids.length < 4 || ids.length > 5) report([...path, "options"], `MCQ needs 4 or 5 options, found ${ids.length}`);
-  if (new Set(ids).size !== ids.length) report([...path, "options"], "option letters must be different");
+  else if (!"ABCDE".startsWith(ids.join(""))) report([...path, "options"], "option letters must be A, B, C, D (then E) in order");
   if (q.answer === null || !ids.includes(q.answer)) report([...path, "answer"], "MCQ answer must be one of its option letters");
 }
 
@@ -123,6 +138,7 @@ function checkImage({ file, alt }: ImageRef, path: (string | number)[], baseDir:
   }
   // a symlink can still point outside
   if (escapes(realpathSync(baseDir), real)) return fail("image path must stay inside the content folder");
+  if (!IMAGE_TYPES.test(real)) return fail("image must be PNG, JPEG or WebP");
   const stats = statSync(real);
   if (!stats.isFile()) return fail("image is not a file");
   if (stats.size > IMAGE_MAX_BYTES) fail("image is larger than 5 MB");

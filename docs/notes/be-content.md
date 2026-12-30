@@ -11,3 +11,5 @@
 - An image replaced under the same file name in a published version is not detected.
 - Image type is judged by file extension, not file content.
 - Markdown may contain raw HTML; the renderer must not pass it through.
+- A single-backslash `
+...` command inside `$$` is caught by a list of known commands, not for every case (e.g. one right at the start of a fenced block).

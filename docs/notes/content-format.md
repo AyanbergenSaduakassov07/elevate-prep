@@ -31,7 +31,7 @@ it contains the answers.
 | `number` | Question number inside its section: 1, 2, 3 with no gaps | yes |
 | `kind` | `MCQ` (choose one) or `OPEN` (written answer) | yes |
 | `stem` | The question itself | yes |
-| `option_a` to `option_e` | The choices. 4 or 5 for `MCQ`, none for `OPEN` | MCQ |
+| `option_a` to `option_e` | The choices. `a` to `d`, or `a` to `e`, with no gaps, for `MCQ`; none for `OPEN` | MCQ |
 | `answer` | The correct letter. Empty for `OPEN` | MCQ |
 | `explanation` | Why the answer is correct. For `OPEN`, marking notes | no |
 | `topic` | e.g. `Algebra` | no |
@@ -73,6 +73,8 @@ An `OPEN` question has `"options": []` and `"answer": null`. No other fields are
 - A real dollar sign is written `\$`, e.g. `\$5`.
 - `**bold**`, `*italic*`, lists and tables follow Markdown.
 - In a JSON file every backslash is doubled (`\\frac`). In the spreadsheet it is not.
+- A formula between single dollar signs stays on one line, and no digit may follow the closing `$`.
+- Tabs and other invisible control characters are not accepted anywhere. Line breaks are fine.
 
 ## Pictures
 

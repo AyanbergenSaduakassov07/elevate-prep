@@ -40,13 +40,15 @@ export function csvQuestions(text: string): { row: number; question: Record<stri
   const columns = header.map((name) => name.trim().toLowerCase());
   const unknown = columns.filter((name) => name && !COLUMNS.includes(name));
   if (unknown.length) throw new CsvError(1, `unknown column(s): ${unknown.join(", ")}`);
+  const repeated = columns.filter((name, i) => name && columns.indexOf(name) !== i);
+  if (repeated.length) throw new CsvError(1, `duplicate column(s): ${repeated.join(", ")}`);
   const missing = REQUIRED.filter((name) => !columns.includes(name));
   if (missing.length) throw new CsvError(1, `missing column(s): ${missing.join(", ")}`);
 
   return rows.flatMap((cells, i) => {
     const row = i + 2;
     if (cells.every((value) => !value.trim())) return [];
-    if (cells.slice(columns.length).some((value) => value.trim())) throw new CsvError(row, "more cells than column headings");
+    if (cells.some((value, c) => value.trim() && !columns[c])) throw new CsvError(row, "a cell has text but no column heading");
     const values = new Map(columns.map((name, c) => [name, cells[c] ?? ""]));
     return [{ row, question: toQuestion((name) => values.get(name)?.trim() ?? "") }];
   });

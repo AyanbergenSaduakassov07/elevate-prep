@@ -15,6 +15,8 @@ writeFileSync(join(dir, "images", "a.svg"), "x");
 writeFileSync(join(dir, "images", "big.png"), Buffer.alloc(5 * 1024 * 1024 + 1));
 symlinkSync(here("../package.json"), join(dir, "images", "out.png"));
 
+symlinkSync(join(dir, "images", "a.svg"), join(dir, "images", "disguised.png"));
+
 const options = () => ["A", "B", "C", "D"].map((id) => ({ id, text: `$${id}$` }));
 
 function fixture(): any {
@@ -83,9 +85,32 @@ describe("parseContent", () => {
     ["svg", (f) => (f.questions[0].image.file = "images/a.svg"), /PNG, JPEG or WebP/],
     ["huge image", (f) => (f.questions[0].image.file = "images/big.png"), /5 MB/],
     ["missing alt", (f) => (f.questions[0].image.alt = ""), /alt/],
+    ["tab from \\times", (f) => (f.questions[0].stem = "$2 \times 3$"), /q1.*stem.*control character/],
+    ["form feed from \\frac", (f) => (f.questions[0].options[0].text = "$\frac{1}{2}$"), /options.*control character/],
+    ["lone CR from \\rho", (f) => (f.passages[0].body = "$$\rho$$"), /control character/],
+    ["tab outside maths", (f) => (f.mock.title = "a\tb"), /mock\.title.*control character/],
+    ["newline in inline maths", (f) => (f.questions[0].stem = "$a \neq b$"), /newline inside \$/],
+    ["\\neq lost in display maths", (f) => (f.questions[0].stem = "$$a \neq b$$"), /\\neq/],
+    ["\\nu lost in display maths", (f) => (f.questions[0].stem = "$$\nu$$"), /\\nu/],
+    ["\\nabla lost in a block", (f) => (f.questions[0].stem = "$$\n\nabla f\n$$"), /\\nabla/],
+    ["options out of order", (f) => f.questions[0].options.reverse(), /A, B, C, D/],
+    ["options skipping a letter", (f) => (f.questions[0].options[3].id = "E"), /A, B, C, D/],
+    ["symlink to a disallowed type", (f) => (f.questions[0].image.file = "images/disguised.png"), /PNG, JPEG or WebP/],
+    ["digit after closing $", (f) => (f.questions[0].stem = "costs $5,$6"), /followed by a digit/],
   ];
   it.each(bad)("rejects %s", (_name, change, expected) => {
     expect(errorsFor(change)).toMatch(expected);
+  });
+});
+
+describe("text that must stay valid", () => {
+  it.each([
+    ["a table", "| x | y |\n|---|---|\n| $1$ | $2$ |"],
+    ["CRLF", "one\r\ntwo $$\r\nx\r\n$$"],
+    ["a display block starting with u", "$$\nu = x^2\n$$"],
+    ["multi-line display maths", "$$\n\\begin{aligned}\na &= 1 \\\\\nb &= 2\n\\end{aligned}\n$$"],
+  ])("accepts %s", (_name, stem) => {
+    expect(errorsFor((f) => (f.questions[0].stem = stem))).toBe("");
   });
 });
 
@@ -138,10 +163,21 @@ describe("loadContent", () => {
     expect(!result.ok && result.errors.map(formatError).join()).toMatch(/row 3.*q2.*number/);
   });
 
+  it("reports a duplicate id at the repeated row", () => {
+    const result = load(`${header}\nq1,MATH,1,MCQ,,Ok?,1,2,3,4,A\nq1,CT,1,MCQ,,Ok?,1,2,3,4,A\n`);
+    expect(!result.ok && result.errors.map(formatError)).toEqual(['row 3 q1 questions[1].id: duplicate question id "q1"']);
+  });
+
+  it("ignores empty cells under blank headings", () => {
+    expect(load(`${header},,\nq1,MATH,1,MCQ,,Ok?,1,2,3,4,A,,\nq2,CT,1,OPEN,,Why?,,,,,,,\n`).ok).toBe(true);
+  });
+
   it.each([
+    ["duplicate column", `${header},Stem\n`, /duplicate column.*stem/],
+    ["cell under a blank heading", `${header},\nq1,MATH,1,MCQ,,Ok?,1,2,3,4,A,lost\n`, /row 2.*no column heading/],
     ["unknown column", `${header},colour\n`, /colour/],
     ["missing column", "id,section\n", /missing column/],
-    ["extra cell", `${header}\nq1,MATH,1,MCQ,,Ok?,1,2,3,4,A,oops\n`, /row 2.*more cells/],
+    ["extra cell", `${header}\nq1,MATH,1,MCQ,,Ok?,1,2,3,4,A,oops\n`, /row 2.*no column heading/],
     ["open quote", `${header}\n"q1\n`, /quote/],
     ["wrong encoding", `${header}\n\uFFFD\n`, /UTF-8/],
   ])("rejects %s", (_name, csv, expected) => {
