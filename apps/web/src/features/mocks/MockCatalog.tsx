@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AppShell } from "../../components/shells";
 import { Button, EmptyState, LinkButton, PageHeader } from "../../components/ui";
 import type { Mock } from "../../data/student-api";
+import { AttemptActions } from "./AttemptActions";
 import { AccessBadges } from "./parts";
 
 const FILTERS = {
@@ -37,11 +38,12 @@ export function MockCatalog({ mocks }: { mocks: readonly Mock[] }) {
                 <p className="mt-1 mb-3 max-w-xl text-sm text-muted">{mock.summary}</p>
                 <AccessBadges mock={mock} />
               </div>
-              {mock.access === "locked" ? (
-                <LinkButton to="/checkout" variant="secondary">Unlock {mock.title}</LinkButton>
-              ) : (
-                <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }} variant="secondary" aria-label={`View details: ${mock.title}`}>View details</LinkButton>
-              )}
+              <div className="flex flex-wrap gap-2">
+                <AttemptActions mock={mock} unlockLabel={`Unlock ${mock.title}`} />
+                {mock.access !== "locked" && (
+                  <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }} variant="ghost" aria-label={`View details: ${mock.title}`}>View details</LinkButton>
+                )}
+              </div>
             </li>
           ))}
         </ol>

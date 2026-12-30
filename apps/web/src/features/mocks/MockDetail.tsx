@@ -1,7 +1,8 @@
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, LinkButton, PageHeader } from "../../components/ui";
+import { Card, CardTitle, PageHeader } from "../../components/ui";
 import { EXAM_POLICY_URL, EXAM_SPEC } from "../../data/exam-spec";
 import type { Mock } from "../../data/student-api";
+import { AttemptActions } from "./AttemptActions";
 import { AccessBadges, BackLink } from "./parts";
 
 export function MockDetail({ mock }: { mock: Mock }) {
@@ -11,9 +12,7 @@ export function MockDetail({ mock }: { mock: Mock }) {
       <PageHeader
         title={mock.title}
         lead={mock.summary}
-        actions={mock.access === "locked"
-          ? <LinkButton to="/checkout">Unlock this mock</LinkButton>
-          : <LinkButton to="/mocks/$mockId/instructions" params={{ mockId: mock.id }}>Read instructions</LinkButton>}
+        actions={<AttemptActions mock={mock} />}
       />
       <div className="mb-6 space-y-3">
         <AccessBadges mock={mock} />

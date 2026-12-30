@@ -2,13 +2,14 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { AppShell } from "../../components/shells";
 import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
+import { MockActionList } from "../mocks/AttemptActions";
 import type { ScoredAttempt } from "./data";
 
 const route = getRouteApi("/results/");
 const pct = (n: number) => `${Math.round(n)}%`;
 
 export function Results() {
-  const attempts = route.useLoaderData();
+  const { attempts, mocks } = route.useLoaderData();
   const [latest, previous] = attempts;
   return (
     <AppShell>
@@ -16,6 +17,7 @@ export function Results() {
       {latest ? (
         <div className="grid gap-6">
           <Latest attempt={latest} previous={previous} />
+          <MockActionList mocks={mocks} />
           <section aria-labelledby="all-attempts" className="min-w-0">
             <h2 id="all-attempts" className="mb-3 text-base">All attempts</h2>
             <Table
@@ -35,9 +37,12 @@ export function Results() {
           </section>
         </div>
       ) : (
-        <EmptyState title="No results yet" action={<LinkButton to="/mocks">Browse mock exams</LinkButton>}>
-          Finish a mock exam and your scores appear here.
-        </EmptyState>
+        <div className="grid gap-6">
+          <EmptyState title="No results yet" action={<LinkButton to="/mocks" variant="secondary">Browse mock exams</LinkButton>}>
+            Finish a mock exam and your scores appear here.
+          </EmptyState>
+          <MockActionList mocks={mocks} />
+        </div>
       )}
     </AppShell>
   );

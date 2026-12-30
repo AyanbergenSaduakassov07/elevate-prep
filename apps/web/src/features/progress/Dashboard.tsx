@@ -3,6 +3,7 @@ import { AppShell } from "../../components/shells";
 import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Table } from "../../components/ui";
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { nextMock, weakestTopics, type Dashboard as Data } from "../../data/student-api";
+import { AttemptActions } from "../mocks/AttemptActions";
 
 const [MATH, CT] = EXAM_SPEC.sections;
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -19,7 +20,7 @@ function NextStep({ mocks }: { mocks: Data["mocks"] }) {
         {mock && <p className="mt-1 max-w-lg text-sm">{mock.summary}</p>}
       </div>
       {mock
-        ? <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }}>Prepare this mock</LinkButton>
+        ? <AttemptActions mock={mock} />
         : <LinkButton to="/mocks">Open mock exams</LinkButton>}
     </section>
   );
