@@ -5,8 +5,8 @@ import { importMock, retireDemoContent, schema, seedProducts } from "@elevate/da
 import { seedPractice } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, fixtureMock } from "../../test/support";
-import { finishSection, startExam } from "./exam";
-import { confirmMockPayment, createCheckout, getPurchases } from "./payments";
+import { finishSection, restartExam, startExam } from "./exam";
+import { confirmMockPayment, createCheckout, getPayment, getPlans, getPurchases } from "./payments";
 import { checkPractice, getPracticeOverview, getPracticeSet } from "./practice";
 import { getAchievements, getMistakes, getPracticeHistory, getTotals } from "./progress";
 import { getMocks } from "./results";
@@ -46,11 +46,12 @@ async function grant(userId: string, credits: number) {
 }
 
 async function buy(userId: string, outcome: "paid" | "failed" = "paid") {
-  const order = await createCheckout(database.db, userId, "mock-pack-3", randomUUID());
+  const order = await createCheckout(database.db, userId, "mock-unlock", randomUUID());
   await confirmMockPayment(database.db, userId, order!.orderId, outcome);
   return order!.orderId;
 }
 
+const purchases = (userId: string) => getPurchases(database.db, userId);
 const creditsLeft = async (userId: string) => (await getPurchases(database.db, userId)).creditsLeft;
 const start = (userId: string, code: string, confirmSpend = true) => startExam(database.db, userId, code, confirmSpend);
 
@@ -78,13 +79,35 @@ describe("paid mocks", () => {
   it("grants once however often checkout and confirmation are repeated", async () => {
     const userId = await student();
     const key = randomUUID();
-    const [first, second] = await Promise.all([1, 2].map(() => createCheckout(database.db, userId, "mock-pack-3", key)));
+    const [first, second] = await Promise.all([1, 2].map(() => createCheckout(database.db, userId, "mock-unlock", key)));
     expect(second).toEqual(first);
     await Promise.all([1, 2, 3].map(() => confirmMockPayment(database.db, userId, first!.orderId, "paid")));
     await confirmMockPayment(database.db, userId, first!.orderId, "failed");
-    expect(await creditsLeft(userId)).toBe(3);
+    expect(await purchases(userId)).toMatchObject({ unlocked: true, creditsLeft: 0 });
     const { orders } = await getPurchases(database.db, userId);
     expect(orders).toMatchObject([{ status: "paid", amountKzt: 24_900 }]);
+  });
+
+  it("unlocks unlimited retakes with one purchase and sells no second one", async () => {
+    const userId = await student();
+    await grant(userId, 1);
+    await buy(userId);
+    for (let i = 0; i < 3; i++) await sit(userId, "paid-a");
+    expect((await start(userId, "paid-b", false)).kind).toBe("ok");
+    expect((await getMocks(database.db, userId)).map((m) => m.access)).toEqual(["unlocked", "unlocked"]);
+    // A hand-granted credit is not spent while the unlock covers the attempt.
+    expect(await creditsLeft(userId)).toBe(1);
+    expect(await createCheckout(database.db, userId, "mock-unlock", randomUUID())).toBeUndefined();
+  });
+
+  it("restarts an unlocked mock without spending a granted credit", async () => {
+    const userId = await student();
+    await grant(userId, 1);
+    await buy(userId);
+    await start(userId, "paid-a", false);
+    const open = (await getMocks(database.db, userId)).find((m) => m.id === "paid-a")!.restartableId!;
+    expect(await restartExam(database.db, userId, open)).toEqual({ kind: "ok" });
+    expect(await creditsLeft(userId)).toBe(1);
   });
 
   it("grants nothing on a decline", async () => {
@@ -97,20 +120,34 @@ describe("paid mocks", () => {
   it("is closed to another user's order and purchases", async () => {
     const owner = await student();
     const other = await student();
-    const order = await createCheckout(database.db, owner, "mock-pack-3", randomUUID());
+    const order = await createCheckout(database.db, owner, "mock-unlock", randomUUID());
     expect(await confirmMockPayment(database.db, other, order!.orderId, "paid")).toBeUndefined();
     await buy(owner);
     expect((await getPurchases(database.db, other)).orders).toEqual([]);
     expect(await start(other, "paid-a")).toEqual({ kind: "locked" });
   });
 
+  it("times out an unpaid order and grants nothing for a late confirmation", async () => {
+    const userId = await student();
+    const { orderId } = (await createCheckout(database.db, userId, "mock-unlock", randomUUID()))!;
+    expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "pending", kaspiLink: null });
+    expect(await getPayment(database.db, await student(), orderId)).toBeUndefined();
+    await database.pool.query("update orders set created_at = created_at - interval '11 minutes' where id = $1", [orderId]);
+    expect(await confirmMockPayment(database.db, userId, orderId, "paid")).toEqual({ status: "cancelled" });
+    expect(await getPayment(database.db, userId, orderId)).toMatchObject({ status: "cancelled" });
+    expect((await getPurchases(database.db, userId)).orders).toMatchObject([{ status: "cancelled" }]);
+    expect(await purchases(userId)).toMatchObject({ unlocked: false, creditsLeft: 0 });
+  });
+
   it("sells nothing unless the mock provider is switched on", async () => {
     const userId = await student();
-    const order = await createCheckout(database.db, userId, "mock-pack-3", randomUUID());
+    const order = await createCheckout(database.db, userId, "mock-unlock", randomUUID());
     vi.stubEnv("PAYMENTS_PROVIDER", "");
     try {
-      expect(await createCheckout(database.db, userId, "mock-pack-3", randomUUID())).toBeUndefined();
+      expect(await getPlans(database.db)).toMatchObject({ enabled: false, products: [] });
+      expect(await createCheckout(database.db, userId, "mock-unlock", randomUUID())).toBeUndefined();
       expect(await confirmMockPayment(database.db, userId, order!.orderId, "paid")).toBeUndefined();
+      expect(await getPayment(database.db, userId, order!.orderId)).toBeUndefined();
       expect(await creditsLeft(userId)).toBe(0);
     } finally {
       vi.stubEnv("PAYMENTS_PROVIDER", "mock");
@@ -139,6 +176,21 @@ describe("paid mocks", () => {
     await start(userId, "paid-a");
     expect((await start(userId, "paid-a", false)).kind).toBe("ok");
     expect(await creditsLeft(userId)).toBe(0);
+  });
+
+  it("restarts on the same entitlement without a second purchase, unless it was revoked", async () => {
+    const userId = await student();
+    await grant(userId, 1);
+    await start(userId, "paid-a");
+    const open = async () => (await getMocks(database.db, userId)).find((m) => m.id === "paid-a")!.restartableId!;
+    const first = await open();
+    expect(await restartExam(database.db, userId, first)).toEqual({ kind: "ok" });
+    const second = await open();
+    expect(second).not.toBe(first);
+    expect(await creditsLeft(userId)).toBe(0);
+    await database.pool.query("update entitlements set revoked_at = now() where user_id = $1", [userId]);
+    expect(await restartExam(database.db, userId, second)).toEqual({ kind: "locked" });
+    expect(await open()).toBe(second);
   });
 
   it("cannot overspend with concurrent starts of different mocks", async () => {

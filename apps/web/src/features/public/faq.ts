@@ -13,7 +13,7 @@ export const FAQS: readonly Faq[] = [
   { q: "Do wrong answers lose marks?", a: EXAM_SPEC.negativeMarking ? "Yes." : "No. There is no negative marking." },
   { q: "Is the real test taken on a computer?", a: EXAM_SPEC.delivery },
   { q: "Are these official exam questions?", a: "elevate is not affiliated with Cardiff University, and a mock here is not the test you will sit. Scores are unofficial." },
-  { q: "Can I buy a plan now?", a: "Not with real money. Where test checkout is switched on, nothing is charged; prices shown are placeholders." },
+  { q: "Can I buy a plan now?", a: "Not with real money. Where test checkout is switched on, nothing is charged." },
   { q: "Why can't I register or log in?", a: "Verify your email address before you log in. The log-in page can send the verification link again or reset your password." },
 ];
 

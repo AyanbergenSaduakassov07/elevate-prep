@@ -9,6 +9,7 @@ export function AccessBadges({ mock }: { mock: Mock }) {
     <span className="flex flex-wrap gap-2">
       {mock.access === "free" && <Badge tone="lime">Free</Badge>}
       {mock.access === "included" && <Badge tone="info">Included</Badge>}
+      {mock.access === "unlocked" && <Badge tone="info">Unlocked</Badge>}
       {mock.access === "locked" && <Badge tone="warn">Locked</Badge>}
       {mock.status === "completed" && <Badge tone="ok">Completed</Badge>}
     </span>

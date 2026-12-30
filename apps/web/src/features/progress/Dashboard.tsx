@@ -4,6 +4,7 @@ import { Card, CardTitle, EmptyState, LinkButton, PageHeader, Progress, Stat, Ta
 import { EXAM_SPEC } from "../../data/exam-spec";
 import { nextMock, weakestTopics, type Dashboard as Data } from "../../data/student-api";
 import { ExamCountdown } from "./ExamCountdown";
+import { AttemptActions } from "../mocks/AttemptActions";
 
 const [MATH, CT] = EXAM_SPEC.sections;
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -22,10 +23,8 @@ function NextStep({ mocks, latest }: { mocks: Data["mocks"]; latest: Data["attem
         {summary && <p className="mt-1 max-w-lg text-sm">{summary}</p>}
       </div>
       {mock
-        ? <LinkButton to="/mocks/$mockId" params={{ mockId: mock.id }}>{mock.openAttempt ? "Resume this mock" : "Prepare this mock"}</LinkButton>
-        : latest
-          ? <LinkButton to="/results/$attemptId/review" params={{ attemptId: latest.id }}>Review questions</LinkButton>
-          : <LinkButton to="/mocks">Open mock exams</LinkButton>}
+        ? <AttemptActions mock={mock} />
+        : <LinkButton to="/mocks">Open mock exams</LinkButton>}
     </section>
   );
 }

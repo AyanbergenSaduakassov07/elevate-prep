@@ -1,7 +1,7 @@
 /** Client-safe student types and pure helpers. Data comes from the server functions in ./api. */
 import type { ExamDate } from "./exam-date";
 import type { Question, SectionId } from "./questions";
-import type { Mock, ScoredAttempt, Topic } from "./types";
+import type { AttemptRecord, Mock, ScoredAttempt, Topic } from "./types";
 import type { PracticeHistory, Totals } from "../server/progress";
 
 export type { Mock, Question, SectionId, Topic };
@@ -18,9 +18,9 @@ export interface Dashboard {
 
 export const weakestTopics = (topics: readonly Topic[], count = 3) => topics.toSorted((a, b) => a.mastery - b.mastery).slice(0, count);
 
-/** A running mock first, then one not finished yet, then a free one to sit again. */
+/** A running mock first, then one not finished yet, then one to sit again. */
 export const nextMock = (mocks: readonly Mock[]) =>
-  mocks.find((m) => m.openAttempt) ?? mocks.find((m) => m.access !== "locked" && m.status === "not_started") ?? mocks.find((m) => m.access === "free");
+  mocks.find((m) => m.openAttempt) ?? mocks.find((m) => m.access !== "locked" && m.status === "not_started") ?? mocks.find((m) => m.access !== "locked");
 
 export type PracticeQuestion = Omit<Question, "correct" | "explanation">;
 
@@ -38,7 +38,8 @@ export interface PracticeSet {
 
 export interface History {
   /** Newest first. */
-  readonly attempts: readonly ScoredAttempt[];
+  readonly log: readonly AttemptRecord[];
+  readonly mocks: readonly Mock[];
   readonly practice: readonly PracticeHistory[];
 }
 

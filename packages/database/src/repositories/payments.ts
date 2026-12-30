@@ -7,7 +7,12 @@ import type { DatabaseReader, DatabaseTransaction } from "./content.ts";
 export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Entitlement = typeof entitlements.$inferSelect;
-const mockGrants = z.object({ mock_credits: z.number().int().min(1).max(2_147_483_647) });
+const mockGrants = z.union([
+  z.object({ mock_unlock: z.literal(true) }),
+  z.object({ mock_credits: z.number().int().min(1).max(2_147_483_647) }),
+]);
+/** A bought unlock opens every paid mock for good and is never spent; "mock_attempt" credits are granted by hand. */
+const UNLOCK_KIND = "mock_unlock";
 
 export function listActiveProducts(db: DatabaseReader): Promise<Product[]> {
   return db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.sku));
@@ -22,25 +27,44 @@ export function listEntitlements(db: DatabaseReader, userId: string): Promise<En
   return db.select().from(entitlements).where(eq(entitlements.userId, userId));
 }
 
-/** An entitlement of this user that can still open the paid mock `templateId`. */
-const usable = (userId: string, templateId: string) => and(
-  eq(entitlements.userId, userId), eq(entitlements.kind, "mock_attempt"),
-  or(isNull(entitlements.examTemplateId), eq(entitlements.examTemplateId, templateId)),
-  lt(entitlements.creditsUsed, entitlements.creditsTotal), isNull(entitlements.revokedAt),
+/** Not revoked and not past its end date. */
+const live = (userId: string) => and(
+  eq(entitlements.userId, userId), isNull(entitlements.revokedAt),
   or(isNull(entitlements.validUntil), gt(entitlements.validUntil, sql`clock_timestamp()`)),
 );
+
+/** An entitlement of this user that can still open the paid mock `templateId`. */
+const usable = (userId: string, templateId: string) => and(live(userId), or(
+  eq(entitlements.kind, UNLOCK_KIND),
+  and(
+    eq(entitlements.kind, "mock_attempt"),
+    or(isNull(entitlements.examTemplateId), eq(entitlements.examTemplateId, templateId)),
+    lt(entitlements.creditsUsed, entitlements.creditsTotal),
+  ),
+));
+
+export async function hasMockUnlock(db: DatabaseReader, userId: string): Promise<boolean> {
+  const unlock = and(live(userId), eq(entitlements.kind, UNLOCK_KIND));
+  return (await db.select({ id: entitlements.id }).from(entitlements).where(unlock).limit(1)).length > 0;
+}
 
 export async function hasExamCredit(db: DatabaseReader, userId: string, templateId: string): Promise<boolean> {
   return (await db.select({ id: entitlements.id }).from(entitlements).where(usable(userId, templateId)).limit(1)).length > 0;
 }
 
-/** Spends one credit, mock-specific and soonest-expiring first. Call inside the transaction that creates the attempt. */
+/**
+ * The entitlement a new attempt runs on. An unlock costs nothing; otherwise one credit is spent, mock-specific and
+ * soonest-expiring first. Call inside the transaction that creates the attempt.
+ */
 export async function consumeExamCredit(tx: DatabaseTransaction, userId: string, templateId: string): Promise<string | undefined> {
-  const [chosen] = await tx.select({ id: entitlements.id }).from(entitlements).where(usable(userId, templateId))
-    .orderBy(sql`${entitlements.examTemplateId} nulls last`, sql`${entitlements.validUntil} nulls last`, asc(entitlements.id))
+  const [chosen] = await tx.select({ id: entitlements.id, kind: entitlements.kind }).from(entitlements)
+    .where(usable(userId, templateId))
+    .orderBy(sql`${entitlements.kind} = ${UNLOCK_KIND} desc`, sql`${entitlements.examTemplateId} nulls last`, sql`${entitlements.validUntil} nulls last`, asc(entitlements.id))
     .limit(1).for("update");
   if (!chosen) return undefined;
-  await tx.update(entitlements).set({ creditsUsed: sql`${entitlements.creditsUsed} + 1` }).where(eq(entitlements.id, chosen.id));
+  if (chosen.kind !== UNLOCK_KIND) {
+    await tx.update(entitlements).set({ creditsUsed: sql`${entitlements.creditsUsed} + 1` }).where(eq(entitlements.id, chosen.id));
+  }
   return chosen.id;
 }
 
@@ -78,6 +102,14 @@ function replayOrder(order: Order, productId: string | undefined): Order {
   return order;
 }
 
+/** An unpaid order past its lifetime is closed: "cancelled" is how a timeout is stored. */
+export async function expireMockOrders(db: DatabaseReader & Pick<Database, "update">, userId: string, ttlSeconds: number): Promise<void> {
+  await db.update(orders).set({ status: "cancelled" }).where(and(
+    eq(orders.userId, userId), eq(orders.status, "pending"),
+    lt(orders.createdAt, sql`clock_timestamp() - make_interval(secs => ${ttlSeconds})`),
+  ));
+}
+
 /** Called by the server after accepting a simulated outcome. The mock payment ID is the order ID. */
 export async function settleMockOrder(
   db: Database, userId: string, orderId: string, eventId: string, outcome: "paid" | "failed",
@@ -107,8 +139,10 @@ export async function settleMockOrder(
       .where(eq(paymentEvents.id, event.id));
     if (order.status !== "pending") return order;
     if (outcome === "paid") {
+      const grants = mockGrants.parse(order.grants);
       await tx.insert(entitlements).values({
-        userId, kind: "mock_attempt", creditsTotal: mockGrants.parse(order.grants).mock_credits, sourceOrderId: orderId,
+        userId, sourceOrderId: orderId,
+        ...("mock_unlock" in grants ? { kind: UNLOCK_KIND, creditsTotal: 0 } : { kind: "mock_attempt", creditsTotal: grants.mock_credits }),
       });
     }
     const [updated] = await tx.update(orders).set({ status: outcome, paidAt: outcome === "paid" ? sql`now()` : null })

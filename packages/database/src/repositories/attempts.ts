@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "../client.ts";
 import { examQuestionSets, examSections, examTemplates, examVersions, questionOptions, questionVersions } from "../schema/content.ts";
 import { attemptAnswers, attemptEvents, attempts, attemptSections, results } from "../schema/exam.ts";
 import { user } from "../schema/identity.ts";
+import { entitlements } from "../schema/payments.ts";
 import { outboxJobs } from "../schema/outbox.ts";
 import {
   getExamAnswerKeys, getExamQuestions, getExamSnapshot, type DatabaseReader, type DatabaseTransaction,
@@ -116,14 +117,62 @@ export async function startAttempt(db: Database, userId: string, input: StartAtt
       .where(eq(examTemplates.id, version.templateId));
     const entitlementId = template!.isFree ? undefined : await consumeExamCredit(tx, userId, version.templateId);
     if (!template!.isFree && !entitlementId) return { kind: "entitlement_unavailable" };
-    const [attempt] = await tx.insert(attempts).values({
-      userId, examVersionId: version.id, entitlementId,
-      status: "in_progress", currentSection: 1, leaseEpoch: input.leaseTokenHash ? 1 : 0,
-      leaseTokenHash: input.leaseTokenHash, startedAt: sql`statement_timestamp()`,
-    }).returning();
-    const section = await openSection(tx, userId, attempt!.id, 1, attempt!.startedAt);
-    if (!section) throw new Error("Published exam has no first section");
-    return { kind: "started", attempt: attempt!, section };
+    return { kind: "started", ...await createAttempt(tx, userId, version.id, entitlementId, input.leaseTokenHash) };
+  });
+}
+
+async function createAttempt(
+  tx: DatabaseTransaction, userId: string, examVersionId: string, entitlementId?: string | null, leaseTokenHash?: Buffer,
+) {
+  const [attempt] = await tx.insert(attempts).values({
+    userId, examVersionId, entitlementId,
+    status: "in_progress", currentSection: 1, leaseEpoch: leaseTokenHash ? 1 : 0,
+    leaseTokenHash, startedAt: sql`statement_timestamp()`,
+  }).returning();
+  const section = await openSection(tx, userId, attempt!.id, 1, attempt!.startedAt);
+  if (!section) throw new Error("Published exam has no first section");
+  return { attempt: attempt!, section };
+}
+
+export type RestartAttemptResult = "restarted" | "not_open" | "unavailable" | "entitlement_unavailable";
+
+/**
+ * Closes a running attempt (kept, never deleted) and opens a fresh one in the same transaction. The new attempt
+ * rides on the old one's entitlement, so a restart never costs a second purchase. Naming the attempt being
+ * replaced makes a repeated request harmless.
+ */
+export async function restartAttempt(
+  db: Database, userId: string, attemptId: string, examVersionId: string,
+): Promise<RestartAttemptResult> {
+  return db.transaction(async (tx) => {
+    // Attempt before user: the lock order finalize takes.
+    const [old] = await tx.select().from(attempts).where(owner(userId, attemptId)).for("update");
+    if (!old) return "unavailable";
+    // A suspended attempt is held by an admin and cannot be restarted out of.
+    if (old.status !== "in_progress" && old.status !== "section_break") return "not_open";
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("no key update");
+    const [version] = await tx.select({ isFree: examTemplates.isFree, templateId: examVersions.templateId })
+      .from(examVersions).innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))
+      .where(and(eq(examVersions.id, examVersionId), eq(examVersions.status, "published"))).for("share");
+    if (!version) return "unavailable";
+    let entitlementId: string | undefined;
+    if (!version.isFree) {
+      // Its credit is already spent, so only revocation and expiry matter.
+      const [kept] = old.entitlementId ? await tx.select({ id: entitlements.id }).from(entitlements).where(and(
+        eq(entitlements.id, old.entitlementId), isNull(entitlements.revokedAt),
+        or(isNull(entitlements.validUntil), gt(entitlements.validUntil, sql`clock_timestamp()`)),
+      )) : [];
+      entitlementId = kept?.id ?? await consumeExamCredit(tx, userId, version.templateId);
+      if (!entitlementId) return "entitlement_unavailable";
+    }
+    await tx.update(attemptSections).set({ completedAt: sql`clock_timestamp()`, completedReason: "candidate" })
+      .where(and(eq(attemptSections.attemptId, attemptId), isNull(attemptSections.completedAt)));
+    await tx.update(attempts).set({
+      status: "invalidated", invalidatedAt: sql`clock_timestamp()`, invalidatedReason: "restarted",
+      updatedAt: sql`clock_timestamp()`,
+    }).where(owner(userId, attemptId));
+    await createAttempt(tx, userId, examVersionId, entitlementId);
+    return "restarted";
   });
 }
 

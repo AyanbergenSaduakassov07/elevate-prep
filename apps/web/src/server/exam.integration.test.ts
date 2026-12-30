@@ -6,9 +6,10 @@ import { seedDemoExam } from "../../../../packages/database/test/seed-fixtures.t
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, fixtureKeys, fixtureMock } from "../../test/support";
 import type { AnswerOp, ExamState, Lease } from "../data/types";
-import { finishSection, getExamState, saveExamAnswers, startExam } from "./exam";
+import { finishSection, getExamState, restartExam, saveExamAnswers, startExam } from "./exam";
 import { getProfile, saveProfile } from "./profile";
-import { getAnalytics, getAttempts, getMocks, getReview } from "./results";
+import { getTotals } from "./progress";
+import { getAnalytics, getAttemptLog, getAttempts, getMocks, getReview } from "./results";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 
@@ -201,6 +202,43 @@ describe("attempt", () => {
     expect(resumed.attemptId).toBe(attemptId);
     expect(resumed.state.questions[0]!.stem).not.toBe("Changed in version two");
     expect((await begin(await student("newcomer"))).state.questions[0]!.stem).toBe("Changed in version two");
+  });
+
+  it("restarts once however often asked, keeping the discarded attempt", async () => {
+    const userId = await student("restart");
+    const first = await begin(userId);
+    await saveExamAnswers(database.db, userId, first.attemptId, first.lease, [op(1, 1)]);
+    expect(await restartExam(database.db, await student("meddler"), first.attemptId)).toEqual({ kind: "not_found" });
+    const replies = await Promise.all([1, 2].map(() => restartExam(database.db, userId, first.attemptId)));
+    expect(replies).toEqual([{ kind: "ok" }, { kind: "ok" }]);
+    const log = await getAttemptLog(database.db, userId);
+    expect(log.map((a) => a.status).toSorted()).toEqual(["Discarded on restart", "Unfinished"]);
+    const second = await begin(userId);
+    expect(second.attemptId).not.toBe(first.attemptId);
+    expect(second.state.answers).toEqual([]);
+    expect((await getExamState(database.db, userId, first.attemptId))?.phase).toBe("closed");
+    expect(await getAttempts(database.db, userId)).toEqual([]);
+  });
+
+  it("scores a timed-out attempt instead of discarding it, and pays retake XP only once", async () => {
+    const userId = await student("retaker");
+    const sit = async () => {
+      const { attemptId, lease } = await begin(userId);
+      for (const section of [1, 2]) {
+        await finishSection(database.db, userId, attemptId, lease, section,
+          Array.from({ length: 12 }, (_, i) => op(section, i + 1)));
+      }
+    };
+    await sit();
+    const { xp } = await getTotals(database.db, userId);
+    expect(xp).toBeGreaterThan(0);
+    await sit();
+    expect((await getTotals(database.db, userId)).xp).toBe(xp);
+
+    const late = await begin(userId);
+    await expire(late.attemptId, 10_000);
+    expect(await restartExam(database.db, userId, late.attemptId)).toEqual({ kind: "ok" });
+    expect((await getAttemptLog(database.db, userId)).map((a) => a.status)).toEqual(["Finished", "Finished", "Finished"]);
   });
 
   it("waits out a configured break", async () => {

@@ -1,6 +1,15 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createDatabaseConnection, type DatabaseConnection } from "@elevate/database";
 import { expect, test } from "@playwright/test";
 import { open, registerAndLogIn } from "./helpers.ts";
+
+let database: DatabaseConnection;
+test.beforeAll(() => {
+  database = createDatabaseConnection({ DATABASE_URL: readFileSync(process.env.E2E_DATABASE_FILE!, "utf8") });
+});
+test.afterAll(() => database.close());
+const query = (text: string, values: unknown[]) => database.pool.query(text, values);
 
 test("register, verify, sit the mock, submit, read results and review", async ({ page, browser }) => {
   await open(page, "/dashboard");
@@ -64,7 +73,7 @@ test("register, verify, sit the mock, submit, read results and review", async ({
   await expect(other.getByText("Attempt not found")).toBeVisible();
 });
 
-test("a paid mock is blocked until the test payment, then starts and spends one attempt", async ({ page }) => {
+test("a paid mock is blocked until the test payment, then stays unlocked", async ({ page }) => {
   await registerAndLogIn(page, `p-${randomUUID()}@example.test`);
 
   await open(page, "/exam/paid-mock");
@@ -72,28 +81,44 @@ test("a paid mock is blocked until the test payment, then starts and spends one 
 
   await open(page, "/mocks/paid-mock");
   await page.getByRole("link", { name: "Unlock this mock" }).click();
-  await expect(page.getByText("This is a test payment.")).toBeVisible();
-  await page.getByLabel(/I understand this is a test payment/).check();
-  await page.getByRole("button", { name: "Pay (test, no money)" }).click();
-  await expect(page.getByText("Test payment approved.")).toBeVisible();
+  await expect(page.getByText("Test mode. No money is charged")).toBeVisible();
+
+  // A declined and a timed-out payment add nothing.
+  const pay = page.getByRole("button", { name: "Pay with Kaspi (test)" });
+  await pay.click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(page.getByText("Payment declined")).toBeVisible();
+  await page.getByRole("link", { name: "Try again" }).click();
+  await pay.click();
+  await expect(page.getByText("Waiting for payment")).toBeVisible();
+  const orderId = new URL(page.url()).searchParams.get("order");
+  await query("update orders set created_at = created_at - interval '1 hour' where id = $1", [orderId]);
+  // The waiting screen notices by itself.
+  await expect(page.getByText("Payment timed out")).toBeVisible();
+
+  // The approval arrives from another device; the waiting screen picks it up.
+  await page.getByRole("link", { name: "Try again" }).click();
+  await pay.click();
+  await expect(page.getByText("Waiting for payment")).toBeVisible();
+  const phone = await page.context().newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await open(phone, page.url());
+  await expect(phone.getByText("We cannot open the Kaspi app")).toBeVisible();
+  await phone.getByRole("button", { name: "Approve test payment" }).click();
+  await expect(phone.getByText("Test payment approved")).toBeVisible();
+  await expect(page.getByText("Test payment approved")).toBeVisible();
 
   await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
+  await expect(page.getByText("The mock is unlocked, with unlimited retakes.")).toBeVisible();
+  await open(page, "/checkout");
+  await expect(page.getByText("The mock is already unlocked")).toBeVisible();
 
-  // Loading the URL spends nothing.
+  // Unlocked: no attempt to confirm or spend.
   await open(page, "/exam/paid-mock");
-  await expect(page.getByRole("button", { name: "Use one paid attempt and start" })).toBeVisible();
-  await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 3")).toBeVisible();
-
-  await open(page, "/exam/paid-mock");
-  await page.getByRole("button", { name: "Use one paid attempt and start" }).click();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Section 1: Mathematics" })).toBeVisible();
-
-  await open(page, "/purchases");
-  await expect(page.getByText("Paid mock attempts left: 2")).toBeVisible();
 });
 
 test("a practice answer is saved and shows up in history and XP", async ({ page }) => {

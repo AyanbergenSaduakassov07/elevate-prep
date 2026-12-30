@@ -30,10 +30,11 @@ export async function retireDemoContent(db: Database): Promise<void> {
   });
 }
 
-/** Placeholder price until the client decides. Only the mock payment provider can sell it. */
+/** The client has yet to confirm the price. Only the mock payment provider can sell this. */
 export async function seedProducts(db: Database): Promise<void> {
   await db.insert(products).values({
-    sku: "mock-pack-3", title: "Mock pack (3 mock attempts)", priceMinor: 24_900_00n, grants: { mock_credits: 3 },
+    sku: "mock-unlock", title: "December 2026 mock, unlimited retakes", priceMinor: 24_900_00n, grants: { mock_unlock: true },
   }).onConflictDoNothing({ target: products.sku });
+  // The earlier three-attempt pack is no longer sold; its orders keep their row.
+  await db.update(products).set({ active: false }).where(eq(products.sku, "mock-pack-3"));
 }
-

@@ -65,6 +65,10 @@ export const startExam = createServerFn({ method: "POST" })
   .validator(z.object({ mockId: id, confirmSpend: z.boolean().optional() }))
   .handler(async ({ data }) => exam.startExam(getDb(), (await requireUser()).id, data.mockId, data.confirmSpend));
 
+export const restartExam = createServerFn({ method: "POST" })
+  .validator(attempt)
+  .handler(async ({ data }) => exam.restartExam(getDb(), (await requireUser()).id, data.attemptId));
+
 export const getExamState = createServerFn({ method: "POST" })
   .validator(attempt)
   .handler(async ({ data }) => found(await exam.getExamState(getDb(), (await requireUser()).id, data.attemptId)));
@@ -106,7 +110,10 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
 export const getHistory = createServerFn({ method: "GET" }).handler(async () => {
   const user = await requireUser();
   const db = getDb();
-  return { attempts: await results.getAttempts(db, user.id), practice: await progress.getPracticeHistory(db, user.id) };
+  return {
+    log: await results.getAttemptLog(db, user.id), mocks: await results.getMocks(db, user.id),
+    practice: await progress.getPracticeHistory(db, user.id),
+  };
 });
 
 export const getAchievements = createServerFn({ method: "GET" })
@@ -135,9 +142,12 @@ export const checkPractice = createServerFn({ method: "POST" })
 export const getPlans = createServerFn({ method: "GET" }).handler(async () => payments.getPlans(getDb()));
 
 export const getCheckout = createServerFn({ method: "GET" }).handler(async () => {
-  await requireUser();
-  return payments.getPlans(getDb());
+  return payments.getCheckout(getDb(), (await requireUser()).id);
 });
+
+export const getPayment = createServerFn({ method: "GET" })
+  .validator(z.uuid())
+  .handler(async ({ data }) => await payments.getPayment(getDb(), (await requireUser()).id, data) ?? null);
 
 export const getPurchases = createServerFn({ method: "GET" })
   .handler(async () => payments.getPurchases(getDb(), (await requireUser()).id));

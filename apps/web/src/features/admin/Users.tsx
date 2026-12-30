@@ -57,7 +57,7 @@ export function Users() {
               <ul>
                 {open.entitlements.map((e) => (
                   <li key={e.id}>
-                    {mocks.find((m) => m.id === e.examTemplateId)?.title ?? (e.examTemplateId ? "One mock" : ANY_MOCK)}: {e.creditsUsed} of {e.creditsTotal} used
+                    {mocks.find((m) => m.id === e.examTemplateId)?.title ?? (e.examTemplateId ? "One mock" : ANY_MOCK)}: {e.kind === "mock_unlock" ? "unlocked, unlimited retakes" : `${e.creditsUsed} of ${e.creditsTotal} used`}
                     {e.reason && ` (${e.reason})`}{e.revokedAt && " (revoked)"}
                     {e.grantedBy && !e.sourceOrderId && !e.revokedAt && <Revoke entitlementId={e.id} />}
                   </li>
