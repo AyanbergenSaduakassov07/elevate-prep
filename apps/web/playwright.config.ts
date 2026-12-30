@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${PORT}`;
 // Workers re-read this file, so the path is chosen once and passed on through the environment.
 process.env.MAIL_LOG_FILE ??= join(tmpdir(), `elevate-e2e-mail-${randomUUID()}.jsonl`);

@@ -11,6 +11,7 @@ export const LETTERS = ["A", "B", "C", "D", "E"] as const;
 export const questionInput = z.object({
   questionId: z.uuid().optional(),
   baseVersionId: z.uuid().optional(),
+  baseHash: z.string().max(64).optional(),
   section: z.enum(["MATH", "CT"]),
   kind: z.enum(["MCQ", "OPEN"]),
   topic: z.string().trim().min(1, "Enter a topic.").max(100),
@@ -39,7 +40,7 @@ export function questionErrors(q: QuestionInput): Partial<Record<keyof QuestionI
 }
 
 export const reviewInput = z.object({
-  versionId: z.uuid(), step: z.enum(["submit", "publish", "return"]), note: z.string().trim().max(1000),
+  versionId: z.uuid(), contentHash: z.string().max(64), step: z.enum(["submit", "publish", "return"]), note: z.string().trim().max(1000),
 });
 
 const minutes = z.number("Enter the minutes.").int("Use whole minutes.").min(1, "At least 1 minute.").max(240, "At most 240 minutes.");
@@ -51,6 +52,8 @@ export const mockInput = z.object({
   ctMinutes: minutes,
   versionIds: z.array(z.uuid()).min(1, "Choose questions.").max(200).refine((ids) => new Set(ids).size === ids.length, "A question is chosen twice."),
 });
+
+export const archiveInput = z.object({ versionId: z.uuid() });
 
 export const grantInput = z.object({
   userId: z.uuid(),

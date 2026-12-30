@@ -1,8 +1,8 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AdminShell } from "../../components/shells";
-import { Badge, Button, Card, CardTitle, Check, EmptyState, Field, LinkButton, PageHeader, Table } from "../../components/ui";
-import { publishAdminExam } from "../../data/admin-api";
+import { Badge, Button, Card, CardTitle, Check, Dialog, EmptyState, Field, LinkButton, PageHeader, Table } from "../../components/ui";
+import { archiveAdminExam, publishAdminExam } from "../../data/admin-api";
 import { mockInput, paperCheck, STATUS_LABELS } from "./rules";
 import { useAction } from "./useAction";
 
@@ -10,7 +10,8 @@ const route = getRouteApi("/admin/exams");
 const slug = (title: string) => title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
 
 export function ExamBuilder() {
-  const { questions, exams } = route.useLoaderData();
+  const { questions, exams, isAdmin } = route.useLoaderData();
+  const [archiving, setArchiving] = useState<{ versionId: string; title: string } | null>(null);
   const [title, setTitle] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const [isFree, setFree] = useState(false);
@@ -37,18 +38,31 @@ export function ExamBuilder() {
     }
   }
 
+  async function archive(exam: { versionId: string; title: string }) {
+    await run(() => archiveAdminExam({ data: { versionId: exam.versionId } }), `Archived "${exam.title}".`);
+    setArchiving(null);
+  }
+
   return (
     <AdminShell>
       <PageHeader title="Exam builder" lead="Choose published questions and publish them as a mock." />
       <div className="grid gap-5">
         <p role="status" className="text-sm text-muted">{message || `${exams.length} exam versions`}</p>
+        {/* The form below shows publish errors; archive errors need a place when there is no form. */}
+        {error && !questions.length && <p role="alert" className="text-sm font-semibold text-bad">{error}</p>}
         {exams.length > 0 && (
           <Table
             caption="Exams"
-            head={["Title", "Code", "Access", "Version", "Questions", "Status"]}
+            head={["Title", "Code", "Access", "Version", "Questions", "Status", ...(isAdmin ? ["Action"] : [])]}
             rows={exams.map((x) => ({
               key: x.versionId,
-              cells: [x.title, x.code, x.isFree ? "Free" : "Paid", x.versionNo, x.questions, <Badge tone={x.status === "published" ? "ok" : "neutral"}>{STATUS_LABELS[x.status]}</Badge>],
+              cells: [
+                x.title, x.code, x.isFree ? "Free" : "Paid", x.versionNo, x.questions,
+                <Badge tone={x.status === "published" ? "ok" : "neutral"}>{STATUS_LABELS[x.status]}</Badge>,
+                ...(isAdmin ? [x.status === "published"
+                  ? <Button variant="secondary" disabled={busy} aria-label={`Archive: ${x.title}`} onClick={() => setArchiving(x)}>Archive</Button>
+                  : null] : []),
+              ],
             }))}
           />
         )}
@@ -72,7 +86,7 @@ export function ExamBuilder() {
             <Card className="grid gap-4 lg:sticky lg:top-4">
               <Field label="Exam title" value={title} error={errors.title} onChange={(e) => setTitle(e.target.value)} />
               <Field label="Exam code" hint="Appears in the address of the mock." value={code ?? slug(title)} error={errors.code} onChange={(e) => setCode(e.target.value)} />
-              <Check checked={isFree} onChange={() => setFree(!isFree)}>Free for every student</Check>
+              {isAdmin && <Check checked={isFree} onChange={() => setFree(!isFree)}>Free for every student</Check>}
               <Field label="Mathematics minutes" type="number" value={mathMinutes} error={errors.mathMinutes} onChange={(e) => setMathMinutes(e.target.value)} />
               <Field label="Critical Thinking minutes" type="number" value={ctMinutes} error={errors.ctMinutes} onChange={(e) => setCtMinutes(e.target.value)} />
               <ul className="grid gap-3" aria-live="polite">
@@ -92,6 +106,14 @@ export function ExamBuilder() {
           <EmptyState title="No published questions" action={<LinkButton to="/admin/review">Open review queue</LinkButton>}>Publish questions before building an exam.</EmptyState>
         )}
       </div>
+      <Dialog open={archiving !== null} onClose={() => setArchiving(null)} title="Archive exam">
+        {archiving && (
+          <div className="grid gap-4">
+            <p>Nobody will be able to start "{archiving.title}" any more. Attempts already made are kept. This cannot be undone.</p>
+            <Button disabled={busy} onClick={() => void archive(archiving)}>Archive exam</Button>
+          </div>
+        )}
+      </Dialog>
     </AdminShell>
   );
 }

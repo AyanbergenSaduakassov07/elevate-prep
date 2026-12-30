@@ -1,10 +1,10 @@
 /** The admin service. Every function takes the signed-in actor and checks the role itself. */
 import {
-  getAdminCounts, grantEntitlement, listExams, listOrders, listPaidTemplates, listQuestionVersions, listUsers,
+  archiveExam as archiveExamVersion, getAdminCounts, grantEntitlement, listExams, listOrders, listPaidTemplates, listQuestionVersions, listUsers,
   publishMock, reviewQuestion, saveQuestion, type Actor, type Database, type Grant, type NewMock,
 } from "@elevate/database";
 import type { z } from "zod";
-import type { QuestionInput, reviewInput } from "../features/admin/rules.ts";
+import { paperCheck, type archiveInput, type QuestionInput, type reviewInput } from "../features/admin/rules.ts";
 import { allows, type Level } from "../lib/access.ts";
 import { document, stemOf, textOf } from "./document.ts";
 
@@ -17,7 +17,7 @@ type Row = Awaited<ReturnType<typeof listQuestionVersions>>[number];
 function toQuestion(row: Row) {
   const { stem, passage } = stemOf(row.stem);
   return {
-    questionId: row.questionId, versionId: row.versionId, versionNo: row.versionNo, status: row.status, note: row.note,
+    questionId: row.questionId, versionId: row.versionId, contentHash: row.contentHash, versionNo: row.versionNo, status: row.status, note: row.note,
     section: row.subjectCode === "math" ? "MATH" as const : "CT" as const,
     kind: row.kind === "mcq" ? "MCQ" as const : "OPEN" as const,
     topic: row.topic, difficulty: row.difficulty, stem,
@@ -46,7 +46,7 @@ export function storeQuestion(db: Database, actor: Actor, q: QuestionInput) {
     ? { ...document(q.passage, q.stem), title: q.passageTitle || "Passage" }
     : document(q.stem);
   return saveQuestion(db, actor, {
-    questionId: q.questionId, baseVersionId: q.baseVersionId,
+    questionId: q.questionId, baseVersionId: q.baseVersionId, baseHash: q.baseHash,
     subjectCode: q.section === "MATH" ? "math" : "critical_thinking",
     kind: q.kind === "MCQ" ? "mcq" : "open",
     topic: q.topic, difficulty: q.difficulty, stem, explanation: document(q.explanation),
@@ -59,17 +59,35 @@ export function storeQuestion(db: Database, actor: Actor, q: QuestionInput) {
 
 export function reviewStep(db: Database, actor: Actor, input: z.infer<typeof reviewInput>) {
   assertAllowed(actor, "staff");
-  return reviewQuestion(db, actor, input.versionId, input.step, input.note);
+  return reviewQuestion(db, actor, input);
 }
 
 export async function getExamBuilder(db: Database, actor: Actor) {
   assertAllowed(actor, "staff");
-  return { questions: (await listQuestionVersions(db, "current")).map(toQuestion), exams: await listExams(db) };
+  return {
+    questions: (await listQuestionVersions(db, "current")).map(toQuestion), exams: await listExams(db),
+    isAdmin: allows(actor.role, "admin"),
+  };
 }
 
-export function publishExam(db: Database, actor: Actor, input: NewMock) {
+export async function publishExam(db: Database, actor: Actor, input: NewMock) {
   assertAllowed(actor, "staff");
+  if (input.isFree && !allows(actor.role, "admin")) {
+    return { ok: false as const, error: "Only an administrator can publish a free exam." };
+  }
+  // A version's section and type never change, so this holds until publishMock re-checks the ids.
+  const chosen = (await listQuestionVersions(db, "current")).filter((q) => input.versionIds.includes(q.versionId)).map(toQuestion);
+  const short = chosen.length === input.versionIds.length ? paperCheck(chosen).filter((s) => !s.complete) : [];
+  if (short.length) {
+    const counts = short.map((s) => `${s.name}: ${s.mcq} of ${s.needMcq} multiple choice, ${s.open} of ${s.needOpen} open`);
+    return { ok: false as const, error: `The paper is not complete. ${counts.join(". ")}.` };
+  }
   return publishMock(db, actor, input);
+}
+
+export function archiveExam(db: Database, actor: Actor, input: z.infer<typeof archiveInput>) {
+  assertAllowed(actor, "admin");
+  return archiveExamVersion(db, actor, input.versionId);
 }
 
 export async function getUsers(db: Database, actor: Actor) {

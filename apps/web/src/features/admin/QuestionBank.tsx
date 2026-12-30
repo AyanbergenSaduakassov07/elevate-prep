@@ -15,7 +15,8 @@ const BLANK: QuestionInput = {
   section: "MATH", kind: "MCQ", topic: "", difficulty: 3, passageTitle: "", passage: "",
   stem: "", explanation: "", correct: "A", options: ["", "", "", ""],
 };
-const toInput = ({ versionId, versionNo: _, status: __, note: ___, ...q }: AdminQuestion): QuestionInput => ({ ...q, baseVersionId: versionId });
+const toInput = ({ versionId, contentHash, versionNo: _, status: __, note: ___, ...q }: AdminQuestion): QuestionInput =>
+  ({ ...q, baseVersionId: versionId, baseHash: contentHash });
 
 export function QuestionBank() {
   const questions = route.useLoaderData();

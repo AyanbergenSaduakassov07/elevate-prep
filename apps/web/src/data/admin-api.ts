@@ -1,7 +1,7 @@
 /** Admin server functions. Each one authenticates and checks the role before the service does it again. */
 import { getDb } from "@elevate/database";
 import { createServerFn } from "@tanstack/react-start";
-import { grantInput, mockInput, questionInput, reviewInput } from "../features/admin/rules";
+import { archiveInput, grantInput, mockInput, questionInput, reviewInput } from "../features/admin/rules";
 import * as admin from "../server/admin";
 import { requireUser } from "../server/session";
 
@@ -29,6 +29,10 @@ export const getExamBuilder = createServerFn({ method: "GET" }).handler(async ()
 export const publishAdminExam = createServerFn({ method: "POST" })
   .validator(mockInput)
   .handler(async ({ data }) => admin.publishExam(getDb(), await staff(), data));
+
+export const archiveAdminExam = createServerFn({ method: "POST" })
+  .validator(archiveInput)
+  .handler(async ({ data }) => admin.archiveExam(getDb(), await owner(), data));
 
 export const getAdminUsers = createServerFn({ method: "GET" }).handler(async () => admin.getUsers(getDb(), await owner()));
 

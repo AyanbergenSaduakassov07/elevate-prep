@@ -50,12 +50,16 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await expect(card).toHaveCount(0);
 
   await nav("Exam builder");
-  await page.getByRole("group", { name: "Mathematics questions" }).getByRole("checkbox").first().check();
-  await page.getByRole("group", { name: "Critical Thinking questions" }).getByRole("checkbox").first().check();
+  // The seeded bank is exactly one full paper.
+  for (const box of await page.getByRole("group", { name: / questions$/ }).getByRole("checkbox").all()) await box.check();
   await page.getByLabel("Exam title").fill("Browser mock");
   await page.getByRole("button", { name: "Publish exam" }).click();
   await expect(page.getByRole("status")).toContainText('Published "Browser mock"');
   await expect(page.getByRole("row").filter({ hasText: "browser-mock" })).toContainText("Paid");
+  await page.getByRole("button", { name: "Archive: Browser mock" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Archive exam" }).click();
+  await expect(page.getByRole("status")).toContainText('Archived "Browser mock"');
+  await expect(page.getByRole("row").filter({ hasText: "browser-mock" })).toContainText("Archived");
 
   await nav("Users");
   await page.getByRole("button", { name: `Manage ${studentEmail}` }).click();
@@ -72,8 +76,8 @@ test("a student is refused; an admin edits, publishes, builds an exam and grants
   await nav("Overview");
 
   // Every server function the admin screens called, replayed with the student's own session.
-  // Nine admin functions and the route guard.
-  expect(calls.size).toBeGreaterThanOrEqual(10);
+  // Ten admin functions and the route guard.
+  expect(calls.size).toBeGreaterThanOrEqual(11);
   for (const call of calls.values()) {
     const { cookie: _, "content-length": __, ...headers } = await call.allHeaders();
     const response = await student.context().request.fetch(call.url(), { method: call.method(), headers, data: call.postData() ?? undefined });

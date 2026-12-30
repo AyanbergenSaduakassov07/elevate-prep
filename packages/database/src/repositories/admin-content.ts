@@ -15,9 +15,10 @@ export type SubjectCode = "math" | "critical_thinking";
 const SUBJECT_NAMES: Record<SubjectCode, string> = { math: "Mathematics", critical_thinking: "Critical Thinking" };
 
 export interface QuestionDraft {
-  /** Both absent for a new question. `baseVersionId` is the version the editor started from. */
+  /** All absent for a new question. The base fields are the version and text the editor started from. */
   questionId?: string | undefined;
   baseVersionId?: string | undefined;
+  baseHash?: string | undefined;
   subjectCode: SubjectCode;
   kind: "mcq" | "open";
   topic: string;
@@ -31,7 +32,7 @@ export interface QuestionDraft {
 export async function listQuestionVersions(db: DatabaseReader, which: "latest" | "current") {
   const rows = await db.selectDistinctOn([questionVersions.questionId], {
     questionId: questionVersions.questionId, versionId: questionVersions.id, versionNo: questionVersions.versionNo,
-    status: questionVersions.status, kind: questionVersions.kind, difficulty: questionVersions.difficulty,
+    status: questionVersions.status, contentHash: questionVersions.contentHash, kind: questionVersions.kind, difficulty: questionVersions.difficulty,
     stem: questionVersions.stem, explanation: questionVersions.explanation, topic: topics.name, subjectCode: subjects.code,
   }).from(questionVersions)
     .innerJoin(questions, eq(questions.id, questionVersions.questionId))
@@ -63,11 +64,13 @@ async function ensureSubject(tx: DatabaseTransaction, code: SubjectCode): Promis
 }
 
 async function ensureTopic(tx: DatabaseTransaction, subjectId: string, name: string): Promise<string> {
-  const code = topicCode(name) || createHash("sha256").update(name).digest("hex").slice(0, 16);
+  const code = topicCode(name);
   await tx.insert(topics).values({ subjectId, code, name }).onConflictDoNothing({ target: [topics.subjectId, topics.code] });
   const [row] = await tx.select({ id: topics.id }).from(topics).where(and(eq(topics.subjectId, subjectId), eq(topics.code, code)));
   return row!.id;
 }
+
+const CHANGED = "This question changed since you opened it. Reload the page and check it again.";
 
 /** Locks the question, so edits and review steps on it happen one at a time. */
 async function lockLatest(tx: DatabaseTransaction, questionId: string) {
@@ -91,7 +94,7 @@ export function saveQuestion(db: Database, actor: Actor, input: QuestionDraft): 
       const found = await lockLatest(tx, questionId);
       if (!found) return { ok: false, error: "That question no longer exists." };
       previous = found.latest;
-      if (previous.id !== input.baseVersionId) return { ok: false, error: "Someone else changed this question. Reload and try again." };
+      if (previous.id !== input.baseVersionId || previous.contentHash !== input.baseHash) return { ok: false, error: CHANGED };
       if (previous.status === "review") return { ok: false, error: "Return the question to draft before editing it." };
       if (found.question.subjectId !== subjectId) return { ok: false, error: "A question cannot move to another section." };
     } else {
@@ -137,14 +140,16 @@ export type ReviewStep = "submit" | "publish" | "return";
 const STEPS = { submit: ["draft", "review"], publish: ["review", "published"], return: ["review", "draft"] } as const;
 
 /** draft -> review -> published, or back to draft with a reason. */
-export function reviewQuestion(db: Database, actor: Actor, versionId: string, step: ReviewStep, note = ""): Promise<AdminResult> {
+export function reviewQuestion(
+  db: Database, actor: Actor, { versionId, contentHash, step, note = "" }: { versionId: string; contentHash: string; step: ReviewStep; note?: string },
+): Promise<AdminResult> {
   const [from, to] = STEPS[step];
   return db.transaction(async (tx) => {
     if (step === "return" && !note.trim()) return { ok: false, error: "Say what needs to change." };
     const [version] = await tx.select({ questionId: questionVersions.questionId }).from(questionVersions).where(eq(questionVersions.id, versionId));
     const found = version && await lockLatest(tx, version.questionId);
-    if (!found || found.latest.id !== versionId || found.latest.status !== from) {
-      return { ok: false, error: "The question changed in the meantime. Reload and try again." };
+    if (!found || found.latest.id !== versionId || found.latest.status !== from || found.latest.contentHash !== contentHash) {
+      return { ok: false, error: CHANGED };
     }
     await tx.update(questionVersions).set({ status: to, ...(step === "publish" && { reviewedBy: actor.id }) })
       .where(eq(questionVersions.id, versionId));
@@ -224,5 +229,19 @@ export function publishMock(db: Database, actor: Actor, input: NewMock): Promise
     await tx.update(examVersions).set({ status: "published", publishedBy: actor.id }).where(eq(examVersions.id, version!.id));
     await writeAudit(tx, actor, { action: "exam.publish", targetType: "exam_version", targetId: version!.id, after: input });
     return { ok: true, versionId: version!.id };
+  });
+}
+
+/** Unpublishes: nobody can start the exam any more; attempts already made keep their snapshot. */
+export function archiveExam(db: Database, actor: Actor, versionId: string): Promise<AdminResult> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.update(examVersions).set({ status: "archived" })
+      .where(and(eq(examVersions.id, versionId), eq(examVersions.status, "published"))).returning({ id: examVersions.id });
+    if (!row) return { ok: false, error: "That exam is not published. Reload the page." };
+    await writeAudit(tx, actor, {
+      action: "exam.archive", targetType: "exam_version", targetId: versionId,
+      before: { status: "published" }, after: { status: "archived" },
+    });
+    return { ok: true };
   });
 }

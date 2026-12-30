@@ -15,8 +15,8 @@ const DONE: Record<Step, string> = { submit: "Sent to review.", publish: "Questi
 export function ContentReview() {
   const queue = route.useLoaderData().filter((q) => q.status === "draft" || q.status === "review");
   const { busy, message, error, run } = useAction();
-  const act = (versionId: string, step: Step, note = "") =>
-    void run(() => reviewAdminQuestion({ data: { versionId, step, note } }), DONE[step]);
+  const act = ({ versionId, contentHash }: AdminQuestion, step: Step, note = "") =>
+    void run(() => reviewAdminQuestion({ data: { versionId, contentHash, step, note } }), DONE[step]);
 
   return (
     <AdminShell>
@@ -33,7 +33,7 @@ export function ContentReview() {
   );
 }
 
-function Item({ q, busy, act }: { q: AdminQuestion; busy: boolean; act: (versionId: string, step: Step, note?: string) => void }) {
+function Item({ q, busy, act }: { q: AdminQuestion; busy: boolean; act: (q: AdminQuestion, step: Step, note?: string) => void }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
   return (
@@ -52,13 +52,13 @@ function Item({ q, busy, act }: { q: AdminQuestion; busy: boolean; act: (version
       <div className="mt-2 text-sm text-muted"><Rich text={q.explanation} /></div>
       {q.note && <p className="mt-2 rounded-[6px] bg-warn-bg p-3 text-sm text-warn">Returned: {q.note}</p>}
       {q.status === "draft" ? (
-        <Button className="mt-4" disabled={busy} onClick={() => act(q.versionId, "submit")}>Submit for review</Button>
+        <Button className="mt-4" disabled={busy} onClick={() => act(q, "submit")}>Submit for review</Button>
       ) : (
         <div className="mt-4 grid gap-3">
           <TextArea label="Reason for returning" rows={2} value={note} error={error} onChange={(e) => { setNote(e.target.value); setError(undefined); }} />
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => act(q.versionId, "publish")}>Approve and publish</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => (note.trim() ? act(q.versionId, "return", note) : setError("Say what needs to change."))}>Return to draft</Button>
+            <Button disabled={busy} onClick={() => act(q, "publish")}>Approve and publish</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => (note.trim() ? act(q, "return", note) : setError("Say what needs to change."))}>Return to draft</Button>
           </div>
         </div>
       )}

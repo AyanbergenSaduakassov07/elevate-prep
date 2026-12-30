@@ -41,10 +41,23 @@ async function create(patch: Partial<QuestionInput> = {}) {
   return saved;
 }
 
+/** The hash a screen holds after loading the bank. */
+const hashOf = async (versionId: string) =>
+  (await service.getQuestions(database.db, editor)).find((q) => q.versionId === versionId)!.contentHash;
+
 async function publish(versionId: string) {
+  const contentHash = await hashOf(versionId);
   for (const step of ["submit", "publish"] as const) {
-    expect(await service.reviewStep(database.db, editor, { versionId, step, note: "" })).toEqual({ ok: true });
+    expect(await service.reviewStep(database.db, editor, { versionId, contentHash, step, note: "" })).toEqual({ ok: true });
   }
+}
+
+/** The exact question counts of the real paper, with `mine` in place of the same number of imported ones. */
+async function fullPaper(mine: { math: string; ct: string; open: string }) {
+  const [exam] = await listPublishedExams(database.db, "fixture-mock");
+  const imported = await getExamQuestions(database.db, exam!.versionId);
+  const mcq = (subject: string) => imported.filter((q) => q.subjectCode === subject && q.kind === "mcq").map((q) => q.questionVersionId);
+  return [mine.open, mine.ct, mine.math, ...mcq("math").slice(1), ...mcq("critical_thinking").slice(1)];
 }
 
 const bankEntry = async (questionId: string) => (await service.getQuestions(database.db, editor)).find((q) => q.questionId === questionId)!;
@@ -61,11 +74,12 @@ describe("roles", () => {
     getOverview: (a) => service.getOverview(database.db, a),
     getQuestions: (a) => service.getQuestions(database.db, a),
     storeQuestion: (a) => service.storeQuestion(database.db, a, input()),
-    reviewStep: (a) => service.reviewStep(database.db, a, { versionId: nobody, step: "publish", note: "" }),
+    reviewStep: (a) => service.reviewStep(database.db, a, { versionId: nobody, contentHash: "x", step: "publish", note: "" }),
     getExamBuilder: (a) => service.getExamBuilder(database.db, a),
     publishExam: (a) => service.publishExam(database.db, a, mock([nobody])),
   };
   const adminOnly: Record<string, (actor: Actor) => unknown> = {
+    archiveExam: (a) => service.archiveExam(database.db, a, { versionId: nobody }),
     getUsers: (a) => service.getUsers(database.db, a),
     grant: (a) => service.grant(database.db, a, { userId: student.id, examTemplateId: null, credits: 1, reason: "x" }),
     getOrders: (a) => service.getOrders(database.db, a),
@@ -97,21 +111,47 @@ describe("roles", () => {
 describe("question versions", () => {
   it("moves draft, review, published, with a reason to go back", async () => {
     const { questionId, versionId } = await create();
-    const step = (s: "submit" | "publish" | "return", note = "") => service.reviewStep(database.db, editor, { versionId, step: s, note });
+    let contentHash = await hashOf(versionId);
+    const step = (s: "submit" | "publish" | "return", note = "") =>
+      service.reviewStep(database.db, editor, { versionId, contentHash, step: s, note });
 
     expect((await step("publish")).ok).toBe(false);
     expect(await step("submit")).toEqual({ ok: true });
-    expect((await service.storeQuestion(database.db, editor, input({ questionId, baseVersionId: versionId }))).ok).toBe(false);
+    expect((await service.storeQuestion(database.db, editor, input({ questionId, baseVersionId: versionId, baseHash: contentHash }))).ok).toBe(false);
     expect((await step("return", "  ")).ok).toBe(false);
     expect(await step("return", "Typo")).toEqual({ ok: true });
     expect(await bankEntry(questionId)).toMatchObject({ status: "draft", note: "Typo", versionNo: 1 });
 
-    const edited = await service.storeQuestion(database.db, editor, input({ questionId, baseVersionId: versionId, stem: "Fixed?" }));
+    const edited = await service.storeQuestion(database.db, editor, input({ questionId, baseVersionId: versionId, baseHash: contentHash, stem: "Fixed?" }));
     expect(edited).toMatchObject({ ok: true, versionId });
+    contentHash = await hashOf(versionId);
     await publish(versionId);
     expect(await bankEntry(questionId)).toMatchObject({ status: "published", stem: "Fixed?", note: null, correct: "D" });
     expect((await audits(versionId)).map((a) => a.action))
       .toEqual(["question.submit", "question.return", "question.submit", "question.publish"]);
+  });
+
+  it("refuses to approve or overwrite text that changed after it was opened", async () => {
+    const { questionId, versionId } = await create({ stem: "First wording" });
+    const stale = await hashOf(versionId);
+    const change = { questionId, baseVersionId: versionId, baseHash: stale };
+    expect((await service.storeQuestion(database.db, editor, input({ ...change, stem: "Second wording" }))).ok).toBe(true);
+    const changed = { ok: false, error: expect.stringContaining("changed since you opened it") };
+    expect(await service.storeQuestion(database.db, editor, input({ ...change, stem: "Third wording" }))).toEqual(changed);
+
+    const step = (s: "submit" | "publish", contentHash: string) =>
+      service.reviewStep(database.db, editor, { versionId, contentHash, step: s, note: "" });
+    expect(await step("submit", stale)).toEqual(changed);
+    expect(await step("submit", await hashOf(versionId))).toEqual({ ok: true });
+    expect(await step("publish", stale)).toEqual(changed);
+    expect(await bankEntry(questionId)).toMatchObject({ status: "review", stem: "Second wording" });
+  });
+
+  it("keeps apart non-English topic names that share their digits", async () => {
+    const first = await create({ topic: "Алгебра 1" });
+    const second = await create({ topic: "Геометрия 1" });
+    expect((await bankEntry(first.questionId)).topic).toBe("Алгебра 1");
+    expect((await bankEntry(second.questionId)).topic).toBe("Геометрия 1");
   });
 
   it("round-trips a passage and an open question", async () => {
@@ -134,8 +174,8 @@ describe("question versions", () => {
     const before = await snapshot();
     const target = before[2][0]!;
     const current = (await service.getQuestions(database.db, editor)).find((q) => q.versionId === target.questionVersionId)!;
-    const { versionId: baseVersionId, versionNo: _, status: __, note: ___, ...fields } = current;
-    const change = { ...fields, baseVersionId, stem: "Entirely new wording", correct: current.correct === "A" ? "B" : "A" };
+    const { versionId: baseVersionId, versionNo: _, status: __, note: ___, contentHash, ...fields } = current;
+    const change = { ...fields, baseVersionId, baseHash: contentHash, stem: "Entirely new wording", correct: current.correct === "A" ? "B" : "A" };
 
     const saved = await service.storeQuestion(database.db, editor, change);
     if (!saved.ok) throw new Error(saved.error);
@@ -163,21 +203,76 @@ describe("exam builder", () => {
     for (const q of [math, ct, open]) await publish(q.versionId);
     const tryPublish = (ids: string[], code?: string) => service.publishExam(database.db, editor, mock(ids, code));
 
-    expect((await tryPublish([math.versionId, ct.versionId, draft.versionId])).ok).toBe(false);
-    expect((await tryPublish([math.versionId, open.versionId])).ok).toBe(false);
-    expect((await tryPublish([ct.versionId])).ok).toBe(false);
-    expect((await tryPublish([math.versionId, ct.versionId], "fixture-mock")).ok).toBe(false);
+    const full = await fullPaper({ math: math.versionId, ct: ct.versionId, open: open.versionId });
+    const without = (id: string) => full.filter((x) => x !== id);
+
+    expect((await tryPublish([...without(math.versionId), draft.versionId])).ok).toBe(false);
+    expect(await tryPublish(without(math.versionId))).toEqual({ ok: false, error: expect.stringContaining("29 of 30") });
+    expect((await tryPublish(without(open.versionId))).ok).toBe(false);
+    expect((await tryPublish([math.versionId, ct.versionId])).ok).toBe(false);
+    expect((await tryPublish(full, "fixture-mock")).ok).toBe(false);
     expect(await listPublishedExams(database.db, "admin-mock")).toEqual([]);
 
-    const made = await tryPublish([open.versionId, ct.versionId, math.versionId]);
+    const made = await tryPublish(full);
     if (!made.ok) throw new Error(made.error);
     const [exam] = await listPublishedExams(database.db, "admin-mock");
     expect(exam).toMatchObject({ isFree: false, sections: [
-      { subjectCode: "math", questions: 1, durationSeconds: 1800 }, { subjectCode: "critical_thinking", questions: 2, durationSeconds: 1200 },
+      { subjectCode: "math", questions: 30, durationSeconds: 1800 }, { subjectCode: "critical_thinking", questions: 34, durationSeconds: 1200 },
     ] });
-    expect((await getExamQuestions(database.db, made.versionId)).map((q) => [q.questionVersionId, q.countsInScore]))
-      .toEqual([[math.versionId, true], [ct.versionId, true], [open.versionId, false]]);
+    const stored = await getExamQuestions(database.db, made.versionId);
+    expect(stored.map((q) => q.questionVersionId).toSorted()).toEqual(full.toSorted());
+    expect(stored.at(-1)).toMatchObject({ questionVersionId: open.versionId, countsInScore: false });
     expect((await audits(made.versionId))[0]).toMatchObject({ actorId: editor.id, action: "exam.publish" });
+  });
+});
+
+describe("exam access", () => {
+  const exam = async (code: string) => (await listPublishedExams(database.db, code))[0];
+  const paper = async () => {
+    const [math, ct, open] = [await create(), await create({ section: "CT" }), await create({ section: "CT", kind: "OPEN", options: [], correct: "" })];
+    for (const q of [math, ct, open]) await publish(q.versionId);
+    return fullPaper({ math: math.versionId, ct: ct.versionId, open: open.versionId });
+  };
+
+  it("lets only an administrator publish a free exam", async () => {
+    const free = { ...mock(await paper(), "free-mock"), isFree: true };
+    expect(await service.publishExam(database.db, editor, free)).toEqual({ ok: false, error: expect.stringContaining("administrator") });
+    expect(await exam("free-mock")).toBeUndefined();
+    expect((await service.publishExam(database.db, admin, free)).ok).toBe(true);
+  });
+
+  it("archives an exam: attempts stay, new starts stop", async () => {
+    const { versionId } = (await exam("free-mock"))!;
+    const other = await account("other", "student");
+    const started = await startAttempt(database.db, student.id, { examVersionId: versionId });
+    if (started.kind !== "started") throw new Error(started.kind);
+
+    expect(await service.archiveExam(database.db, admin, { versionId })).toEqual({ ok: true });
+    expect(await exam("free-mock")).toBeUndefined();
+    expect((await startAttempt(database.db, other.id, { examVersionId: versionId })).kind).toBe("unavailable");
+    expect((await startAttempt(database.db, student.id, { examVersionId: versionId })).kind).toBe("already_open");
+    expect(await getAttemptQuestions(database.db, student.id, started.attempt.id)).toHaveLength(64);
+    expect((await service.archiveExam(database.db, admin, { versionId })).ok).toBe(false);
+    expect((await audits(versionId)).map((a) => a.action)).toEqual(["exam.publish", "exam.archive"]);
+  });
+});
+
+describe("re-import", () => {
+  it("takes the replaced questions out of the builder unless another live exam uses them", async () => {
+    const ids = async (code: string) => {
+      const [live] = await listPublishedExams(database.db, code);
+      return (await getExamQuestions(database.db, live!.versionId)).map((q) => q.questionVersionId);
+    };
+    const replaced = await ids("fixture-mock");
+    const kept = new Set(await ids("admin-mock"));
+    const parsed = parseContent(fixtureMock(2), fileURLToPath(new URL(".", import.meta.url)));
+    if (!parsed.ok) throw new Error("invalid fixture");
+    await importMock(database.db, parsed.content);
+
+    const offered = new Set((await service.getExamBuilder(database.db, editor)).questions.map((q) => q.versionId));
+    expect(replaced.filter((id) => offered.has(id))).toEqual(replaced.filter((id) => kept.has(id)));
+    expect(replaced.some((id) => !kept.has(id))).toBe(true);
+    expect((await ids("fixture-mock")).every((id) => offered.has(id))).toBe(true);
   });
 });
 

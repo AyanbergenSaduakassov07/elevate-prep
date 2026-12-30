@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import type { DatabaseTransaction } from "./repositories/content.ts";
 import {
@@ -45,7 +45,7 @@ async function insertQuestion(
   tx: DatabaseTransaction, subjectId: string, { question, stem, hash }: ReturnType<typeof planned>[number]["items"][number],
 ): Promise<string> {
   const name = question.topic ?? "General";
-  const code = topicCode(name) || createHash("sha256").update(name).digest("hex").slice(0, 16);
+  const code = topicCode(name);
   await tx.insert(topics).values({ subjectId, code, name }).onConflictDoNothing({ target: [topics.subjectId, topics.code] });
   const [topic] = await tx.select({ id: topics.id }).from(topics).where(and(eq(topics.subjectId, subjectId), eq(topics.code, code)));
   const [row] = await tx.insert(questions).values({ subjectId }).returning({ id: questions.id });
@@ -71,6 +71,19 @@ async function storedHashes(tx: DatabaseTransaction, versionId: string): Promise
     .where(eq(examSections.examVersionId, versionId))
     .orderBy(asc(examSections.position), asc(examQuestionSets.position));
   return rows.map((row) => row.hash).join();
+}
+
+/** Takes the questions of this exam's replaced versions out of the bank, unless a live exam still uses them. */
+async function archiveReplaced(tx: DatabaseTransaction, templateId: string): Promise<void> {
+  const used = () => tx.select({ id: questionVersions.questionId }).from(examVersions)
+    .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
+    .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
+    .innerJoin(questionVersions, eq(questionVersions.id, examQuestionSets.questionVersionId));
+  await tx.update(questions).set({ archivedAt: sql`now()` }).where(and(
+    isNull(questions.archivedAt),
+    inArray(questions.id, used().where(and(eq(examVersions.templateId, templateId), eq(examVersions.status, "archived")))),
+    notInArray(questions.id, used().where(eq(examVersions.status, "published"))),
+  ));
 }
 
 /**
@@ -118,6 +131,7 @@ export async function importMock(db: Database, content: MockInput): Promise<{ ve
       }
     }
     await tx.update(examVersions).set({ status: "published" }).where(eq(examVersions.id, version!.id));
+    await archiveReplaced(tx, template!.id);
     return { versionId: version!.id, created: true };
   });
 }

@@ -44,6 +44,13 @@ describe("auth", () => {
     expect(second.body.user.id).not.toBe(first.body.user.id);
   });
 
+  it("serves no admin endpoint over HTTP: they would skip the audit log", async () => {
+    const auth = build();
+    const paths = Object.values(auth.api).map((e) => (e as { path?: string }).path).filter((p): p is string => !!p?.startsWith("/admin/"));
+    expect(paths).toContain("/admin/set-role");
+    for (const path of paths) expect([path, (await post(auth, path, {})).status]).toEqual([path, 404]);
+  });
+
   it("does not let a client-sent x-forwarded-for pick its rate-limit bucket", async () => {
     await clearIpLimits();
     const auth = build();
