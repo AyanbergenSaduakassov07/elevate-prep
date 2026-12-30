@@ -31,7 +31,7 @@ const criticalThinking = z.object({
 });
 type FixtureQuestion = z.infer<typeof mcq> | z.infer<typeof openQuestion>;
 const difficulty = { easy: 1, medium: 3, hard: 5 };
-export const DEMO_EXAM_CODE = "fictional-fixture-v1";
+export const DEMO_EXAM_CODE = "test-exam-v1";
 
 async function loadFixture() {
   const dir = new URL("fixtures/", import.meta.url);
@@ -81,7 +81,7 @@ async function seedQuestion(tx: DatabaseTransaction, subjectId: string, item: Fi
   return version!.id;
 }
 
-const PRACTICE_CODE = "practice-demo-v1";
+const PRACTICE_CODE = "test-practice-v1";
 
 export const seedDemoExam = (db: Database) =>
   seedExam(db, { code: DEMO_EXAM_CODE, title: "Fictional practice fixture (unofficial)", mode: "cardiff_mock" });

@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
+import { RETIRED_DEMO_CODES } from "../retired.ts";
 import {
   examQuestionSets, examSections, examTemplates, examVersions, questionVersions, subjects, topics,
 } from "../schema/content.ts";
@@ -25,7 +26,10 @@ export async function listPublishedExams(db: DatabaseReader, code?: string): Pro
     .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
     .innerJoin(subjects, eq(subjects.id, examSections.subjectId))
     .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
-    .where(and(eq(examVersions.status, "published"), eq(examTemplates.mode, "cardiff_mock"), code === undefined ? undefined : eq(examTemplates.code, code)))
+    .where(and(
+      eq(examVersions.status, "published"), eq(examTemplates.mode, "cardiff_mock"), notInArray(examTemplates.code, RETIRED_DEMO_CODES),
+      code === undefined ? undefined : eq(examTemplates.code, code),
+    ))
     .groupBy(examTemplates.id, examVersions.id, examSections.id, subjects.id)
     .orderBy(asc(examTemplates.title), asc(examTemplates.id), asc(examSections.position));
   const exams = new Map<string, PublishedExam>();
@@ -46,7 +50,7 @@ export function listAttemptSummaries(db: DatabaseReader, userId: string) {
     .innerJoin(examVersions, eq(examVersions.id, attempts.examVersionId))
     .innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))
     .leftJoin(results, eq(results.attemptId, attempts.id))
-    .where(eq(attempts.userId, userId))
+    .where(and(eq(attempts.userId, userId), notInArray(examTemplates.code, RETIRED_DEMO_CODES)))
     .orderBy(desc(attempts.startedAt), desc(attempts.id));
 }
 

@@ -59,7 +59,7 @@ describe("catalog and profile", () => {
   it("lists every published mock", async () => {
     await seedDemoExam(database.db);
     const mocks = await getMocks(database.db, await student("catalog"));
-    expect(mocks.map((m) => m.id).toSorted()).toEqual(["fictional-fixture-v1", "fixture-mock"]);
+    expect(mocks.map((m) => m.id).toSorted()).toEqual(["fixture-mock", "test-exam-v1"]);
   });
 
   it("stores the preferred name and time zone", async () => {

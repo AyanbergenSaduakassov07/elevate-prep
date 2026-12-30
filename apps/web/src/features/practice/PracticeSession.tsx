@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Rich } from "../../components/rich";
 import { AppShell } from "../../components/shells";
 import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, Progress, Stat } from "../../components/ui";
 import { checkPractice } from "../../data/api";
@@ -34,14 +35,14 @@ function Item({ sessionId, setId, question, label, autoFocus, isLast, onAnswer, 
       <h2 ref={autoFocus ? focus : undefined} tabIndex={-1} className="text-base">{label}</h2>
       {question.stimulus && <Passage stimulus={question.stimulus} />}
       <fieldset>
-        <legend className="text-[1.0625rem] leading-[1.65]">{question.stem}</legend>
+        <legend className="text-[1.0625rem] leading-[1.65]"><Rich text={question.stem} /></legend>
         <div className="mt-4 space-y-3">
           {question.options.map((o) => {
             const mark = !key ? "" : o.id === key.correct ? "Correct answer" : o.id === chosen ? "Your answer" : "";
             return (
               <label key={o.id} className={`flex min-h-12 items-center gap-3 rounded-[8px] border-2 px-3 py-2 ${checked ? "" : "cursor-pointer"} ${chosen === o.id ? "border-slate bg-selected" : "border-line bg-paper"}`}>
                 <input type="radio" name={question.id} className="size-5 shrink-0 accent-slate" checked={chosen === o.id} disabled={checked} onChange={() => setChosen(o.id)} />
-                <span className="min-w-0 flex-1">{o.id}. {o.text}</span>
+                <span className="min-w-0 flex-1">{o.id}. <Rich text={o.text} inline /></span>
                 {mark && <Badge tone={o.id === key?.correct ? "ok" : "bad"}>{mark}</Badge>}
               </label>
             );
@@ -52,7 +53,7 @@ function Item({ sessionId, setId, question, label, autoFocus, isLast, onAnswer, 
         <>
           <div ref={focus} tabIndex={-1} className={`rise rounded-[8px] p-4 ${right ? "bg-ok-bg" : "bg-warn-bg"}`}>
             <p className="font-semibold">{right ? "Correct" : `Not this time. The answer is ${key.correct}.`}</p>
-            <p className="mt-1 text-sm">{key.explanation}</p>
+            <div className="mt-1 text-sm"><Rich text={key.explanation} /></div>
           </div>
           <Button onClick={onNext}>{isLast ? "See summary" : "Next question"}</Button>
         </>

@@ -1,3 +1,4 @@
+import { Rich } from "../../components/rich";
 import type { Question } from "../../data/student-api";
 import { EXAM_SPEC } from "../../data/exam-spec";
 
@@ -12,7 +13,7 @@ export function Passage({ stimulus }: { stimulus: NonNullable<Question["stimulus
   return (
     <details className="rounded-[8px] border border-line bg-sunken px-4">
       <summary className="min-h-11 py-3 text-sm font-semibold">Read the passage: {stimulus.title}</summary>
-      <div className="space-y-3 pb-4 leading-[1.65]">{stimulus.paragraphs.map((p) => <p key={p}>{p}</p>)}</div>
+      <div className="space-y-3 pb-4 leading-[1.65]">{stimulus.paragraphs.map((p) => <div key={p}><Rich text={p} /></div>)}</div>
     </details>
   );
 }

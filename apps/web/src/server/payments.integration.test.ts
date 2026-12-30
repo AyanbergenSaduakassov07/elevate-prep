@@ -264,6 +264,7 @@ describe("practice without demo content", () => {
     });
     expect(await ask()).toBeUndefined();
 
+    await database.pool.query("update exam_templates set code = 'practice-demo-v1' where code = 'test-practice-v1'");
     await retireDemoContent(database.db);
     await retireDemoContent(database.db);
     expect(await getPracticeOverview(database.db)).toEqual({ topics: [], mixed: [] });

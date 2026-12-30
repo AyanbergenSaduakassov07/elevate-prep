@@ -1,3 +1,4 @@
+import { Rich } from "../../components/rich";
 import { AppShell } from "../../components/shells";
 import { Card, EmptyState, LinkButton, PageHeader } from "../../components/ui";
 import type { getMistakes } from "../../data/api";
@@ -20,10 +21,10 @@ export function Mistakes({ data }: { data: Awaited<ReturnType<typeof getMistakes
               <Card as="article">
                 <p className="text-xs font-semibold text-muted">{m.topic}</p>
                 {m.passage && <Passage stimulus={m.passage} />}
-                <h2 className="my-2 text-base">{m.stem}</h2>
-                <p className="text-sm">{m.chosen ? `Your answer: ${m.chosen}` : "Not answered."}</p>
-                <p className="text-sm font-semibold">Correct answer: {m.correct}</p>
-                {m.explanation && <p className="mt-2 text-sm text-muted">{m.explanation}</p>}
+                <div className="my-2 font-semibold"><Rich text={m.stem} /></div>
+                <p className="text-sm">{m.chosen ? <>Your answer: <Rich text={m.chosen} inline /></> : "Not answered."}</p>
+                <p className="text-sm font-semibold">Correct answer: <Rich text={m.correct} inline /></p>
+                {m.explanation && <div className="mt-2 text-sm text-muted"><Rich text={m.explanation} /></div>}
               </Card>
             </li>
           ))}

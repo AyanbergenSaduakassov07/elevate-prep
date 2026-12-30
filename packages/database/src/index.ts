@@ -18,6 +18,7 @@ export * from "./repositories/catalog.ts";
 export { retireDemoContent, seedProducts } from "./seed.ts";
 export * from "./repositories/learning.ts";
 export * from "./repositories/profiles.ts";
+export { RETIRED_DEMO_CODES } from "./retired.ts";
 export { migrateDatabase } from "./migrate.ts";
 export { importMock, type MockInput } from "./import-mock.ts";
 export * from "./repositories/payments.ts";

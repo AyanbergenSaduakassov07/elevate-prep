@@ -106,7 +106,7 @@ async function view(db: Database, userId: string, attemptId: string, title: stri
   return {
     phase: "question",
     attemptId,
-    title: title || fresh!.title,
+    title: title || fresh?.title || "",
     section: { position: s.position, count: s.version.sections.length, name: section.title, minutes: Math.round(section.durationSeconds / 60) },
     questions: questions.map((q) => ({
       id: `${s.position}:${q.questionPosition}`,

@@ -57,7 +57,6 @@ export interface Mock {
   readonly access: "free" | "included" | "locked";
   readonly status: "not_started" | "completed";
   readonly openAttempt: boolean;
-  /** The seeded fixture: listed last, never suggested. */
   readonly sections: readonly { readonly name: string; readonly questions: number; readonly minutes: number }[];
 }
 

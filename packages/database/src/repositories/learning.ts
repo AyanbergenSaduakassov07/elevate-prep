@@ -4,6 +4,7 @@ import type { Database } from "../client.ts";
 import {
   examQuestionSets, examSections, examTemplates, examVersions, questionOptions, questionVersions, subjects, topics,
 } from "../schema/content.ts";
+import { retiredExamVersions, retiredQuestions, retiredTemplates } from "../retired.ts";
 import { attemptAnswers, attempts } from "../schema/exam.ts";
 import { user } from "../schema/identity.ts";
 import { practiceAnswers, practiceSessions, streaks, xpEvents } from "../schema/learning.ts";
@@ -14,7 +15,7 @@ export const XP = { examSubmit: 100, practiceCorrect: 10 } as const;
 
 /** A submitted mock earns XP, streak days and achievements only with this many answers, or half of a shorter exam. */
 const MIN_ANSWERED = 10;
-const countedMock = sql`attempts.status = 'submitted' and (
+const countedMock = sql`attempts.status = 'submitted' and attempts.exam_version_id not in ${retiredExamVersions} and (
   select count(*) from attempt_answers aa
   where aa.attempt_id = attempts.id and (aa.selected_label is not null or aa.open_text ~ '\\S')
 ) >= (
@@ -47,7 +48,8 @@ export async function refreshStreak(tx: DatabaseTransaction, userId: string): Pr
   await tx.execute(sql`
     with activity as (
       select a.answered_at as at from practice_answers a
-        join practice_sessions s on s.id = a.practice_session_id where s.user_id = ${userId}
+        join practice_sessions s on s.id = a.practice_session_id
+        where s.user_id = ${userId} and a.question_version_id not in ${retiredQuestions}
       union all
       select submitted_at from attempts where user_id = ${userId} and ${countedMock}
     ), days as (select distinct (at at time zone ${zoneOf(userId)})::date as d from activity),
@@ -63,7 +65,10 @@ export async function refreshStreak(tx: DatabaseTransaction, userId: string): Pr
 /** A streak is still alive if the last active day is today or yesterday in the user's time zone. */
 export async function getProgressTotals(db: DatabaseReader, userId: string) {
   const [xp] = await db.select({ total: sql<number>`coalesce(sum(${xpEvents.amount}), 0)::int` })
-    .from(xpEvents).where(eq(xpEvents.userId, userId));
+    .from(xpEvents).where(and(eq(xpEvents.userId, userId), sql`not (
+      (${xpEvents.sourceType} = 'exam_submit' and ${xpEvents.sourceId} in ${retiredTemplates}) or
+      (${xpEvents.sourceType} = 'practice_question' and ${xpEvents.sourceId} in ${retiredQuestions})
+    )`));
   const [streak] = await db.select({
     current: streaks.currentDays, longest: streaks.longestDays,
     alive: sql<boolean>`${streaks.lastActiveDate} >= (now() at time zone ${zoneOf(userId)})::date - 1`,
@@ -72,7 +77,7 @@ export async function getProgressTotals(db: DatabaseReader, userId: string) {
     answered: sql<number>`count(distinct ${practiceAnswers.questionVersionId})::int`,
     correct: sql<number>`count(distinct ${practiceAnswers.questionVersionId}) filter (where ${practiceAnswers.isCorrect})::int`,
   }).from(practiceAnswers).innerJoin(practiceSessions, eq(practiceSessions.id, practiceAnswers.practiceSessionId))
-    .where(eq(practiceSessions.userId, userId));
+    .where(and(eq(practiceSessions.userId, userId), sql`${practiceAnswers.questionVersionId} not in ${retiredQuestions}`));
   return {
     xp: xp!.total, streakDays: streak?.alive ? streak.current : 0, longestStreakDays: streak?.longest ?? 0,
     practiceAnswered: practice!.answered, practiceCorrect: practice!.correct,
@@ -96,7 +101,7 @@ export async function listPracticeQuestions(db: DatabaseReader) {
     .innerJoin(questionVersions, eq(questionVersions.id, examQuestionSets.questionVersionId))
     .innerJoin(topics, eq(topics.id, questionVersions.topicId))
     .innerJoin(subjects, eq(subjects.id, topics.subjectId))
-    .where(and(eq(examTemplates.mode, "practice"), eq(examVersions.status, "published"), eq(questionVersions.kind, "mcq")))
+    .where(and(sql`${examTemplates.id} not in ${retiredTemplates}`, eq(examTemplates.mode, "practice"), eq(examVersions.status, "published"), eq(questionVersions.kind, "mcq")))
     .orderBy(asc(topics.name), asc(examSections.position), asc(examQuestionSets.position));
   if (rows.length === 0) return [];
   const options = await optionsOf(db, rows.map((r) => r.questionVersionId));
@@ -142,7 +147,10 @@ export function listPracticeSessions(db: DatabaseReader, userId: string) {
     id: practiceSessions.id, topic: topics.name, startedAt: practiceSessions.startedAt,
     answered: practiceSessions.questionsAnswered, correct: practiceSessions.correct,
   }).from(practiceSessions).leftJoin(topics, eq(topics.id, practiceSessions.topicId))
-    .where(eq(practiceSessions.userId, userId)).orderBy(desc(practiceSessions.startedAt)).limit(50);
+    .where(and(eq(practiceSessions.userId, userId), sql`not exists (
+      select 1 from practice_answers a
+      where a.practice_session_id = ${practiceSessions.id} and a.question_version_id in ${retiredQuestions}
+    )`)).orderBy(desc(practiceSessions.startedAt)).limit(50);
 }
 
 /**
@@ -158,11 +166,12 @@ export async function listMistakes(db: DatabaseReader, userId: string, limit = 5
     .innerJoin(questionVersions, eq(questionVersions.id, examQuestionSets.questionVersionId))
     .leftJoin(attemptAnswers, and(eq(attemptAnswers.attemptId, attempts.id),
       eq(attemptAnswers.sectionPosition, examSections.position), eq(attemptAnswers.questionPosition, examQuestionSets.position)))
-    .where(and(eq(attempts.userId, userId), eq(attempts.status, "submitted"), eq(questionVersions.kind, "mcq")));
+    .where(and(eq(attempts.userId, userId), eq(attempts.status, "submitted"), eq(questionVersions.kind, "mcq"),
+      sql`${attempts.examVersionId} not in ${retiredExamVersions}`));
   const practice = await db.select({
     questionVersionId: practiceAnswers.questionVersionId, chosen: practiceAnswers.selectedLabel, at: practiceAnswers.answeredAt,
   }).from(practiceAnswers).innerJoin(practiceSessions, eq(practiceSessions.id, practiceAnswers.practiceSessionId))
-    .where(eq(practiceSessions.userId, userId));
+    .where(and(eq(practiceSessions.userId, userId), sql`${practiceAnswers.questionVersionId} not in ${retiredQuestions}`));
   // shortcut: reads the user's whole answer history; move the "latest per question" step into SQL if that gets slow.
   const latest = new Map<string, string | null>();
   for (const row of [...exam, ...practice].sort((a, b) => b.at!.getTime() - a.at!.getTime())) {
