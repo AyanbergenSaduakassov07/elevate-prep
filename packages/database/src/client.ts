@@ -24,6 +24,9 @@ export function createDatabaseConnection(
     ssl: config.DATABASE_SSL ? { rejectUnauthorized: true } : false,
   });
 
+  // Without a listener, an idle connection dropped by the server takes the whole process down.
+  pool.on("error", (error) => console.error("database connection lost", error.message));
+
   const db = drizzle({ client: pool, schema });
 
   return {

@@ -311,3 +311,9 @@ test("Better Auth can register, verify email, create a session and reset a passw
   assert.equal(response.status, 200);
   assert.equal((await db.select().from(rateLimit)).length, 1);
 });
+
+test("a connection lost while idle is logged, not thrown at the process", async () => {
+  const connection = createDatabaseConnection({ ...process.env });
+  assert.ok(connection.pool.listenerCount("error") > 0);
+  await connection.close();
+});

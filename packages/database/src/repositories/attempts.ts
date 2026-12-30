@@ -156,6 +156,7 @@ export interface OwnedAttemptWriter {
   getAnswers(): Promise<AttemptAnswer[] | undefined>;
   getAnswerKeys(): Promise<ExamAnswerKey[] | undefined>;
   getEvent(opId: string): Promise<AttemptEvent | undefined>;
+  now(): Promise<Date>;
   finalize(reason: CompletionReason, score: ResultInput): Promise<Result | undefined>;
 }
 
@@ -196,6 +197,7 @@ export function withOwnedAttempt<T>(
         getAnswers: () => run(() => getAttemptAnswers(tx, userId, attemptId)),
         getAnswerKeys: () => run(() => getAttemptAnswerKeys(tx, userId, attemptId)),
         getEvent: (opId) => run(() => getAttemptEvent(tx, userId, attemptId, opId)),
+        now: () => run(() => getDatabaseTime(tx)),
         finalize: (reason, score) => run(() => finalize(tx, userId, attemptId, reason, score)),
       });
     } finally {

@@ -102,6 +102,7 @@ export const examTemplates = pgTable("exam_templates", {
   title: text("title").notNull(),
   mode: text("mode", { enum: ["cardiff_mock", "practice"] }).notNull(),
   createdBy: uuid("created_by").references(() => user.id),
+  isFree: boolean("is_free").notNull().default(false),
 }, (t) => [
   index("exam_templates_creator_idx").on(t.createdBy),
   check("exam_templates_mode", sql`${t.mode} in ('cardiff_mock', 'practice')`),
