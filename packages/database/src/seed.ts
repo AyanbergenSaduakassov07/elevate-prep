@@ -29,7 +29,11 @@ const criticalThinking = z.object({
   subject: z.literal("Critical Thinking"), questions: z.array(mcq).length(33), openQuestion,
 });
 type FixtureQuestion = z.infer<typeof mcq> | z.infer<typeof openQuestion>;
-export const topicCode = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** A readable slug for ASCII names; a hash otherwise, so names that differ only outside ASCII stay apart. */
+export function topicCode(name: string): string {
+  const slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug && /^[\x00-\x7f]*$/.test(name) ? slug : createHash("sha256").update(name).digest("hex").slice(0, 16);
+}
 const difficulty = { easy: 1, medium: 3, hard: 5 };
 /** The seeded exam is practice filler: the app never suggests it as a next step. */
 export const DEMO_EXAM_CODE = "fictional-fixture-v1";

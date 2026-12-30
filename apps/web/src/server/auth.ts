@@ -26,6 +26,16 @@ const EMAIL_LIMITS: Record<string, { max: number; seconds: number }> = {
   "/request-password-reset": { max: 3, seconds: 900 },
 };
 
+/**
+ * The admin plugin's HTTP endpoints write no audit log, and nothing here calls them: roles are set with
+ * `pnpm make:admin`. The plugin stays for its role and ban fields.
+ */
+const ADMIN_PATHS = [
+  "ban-user", "create-user", "get-user", "has-permission", "impersonate-user", "list-user-sessions", "list-users",
+  "remove-user", "revoke-user-session", "revoke-user-sessions", "set-role", "set-user-password", "stop-impersonating",
+  "unban-user", "update-user",
+].map((name) => `/admin/${name}`);
+
 function ipOptions(env: AppEnv) {
   const proxies = env.TRUSTED_PROXIES?.split(",").map((p) => p.trim());
   const header = env.TRUSTED_IP_HEADER ?? (proxies ? "x-forwarded-for" : undefined);
@@ -60,6 +70,7 @@ export function createAuth(db: Database, env: AppEnv, mail: Mail = logMail(env))
     database: drizzleAdapter(db, { provider: "pg", transaction: true, schema: { user, session, account, verification, rateLimit } }),
     advanced: { database: { generateId: "uuid" }, ipAddress: ipOptions(env) },
     rateLimit: rateLimitOptions(env),
+    disabledPaths: ADMIN_PATHS,
     hooks: { before: limitByEmail(db) },
     emailAndPassword: {
       enabled: true,

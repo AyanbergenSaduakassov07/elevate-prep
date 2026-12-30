@@ -4,7 +4,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { TIME_ZONES } from "../features/account/data";
-import { BANK } from "../server/demo-bank";
 import * as exam from "../server/exam";
 import * as payments from "../server/payments";
 import * as practice from "../server/practice";
@@ -134,13 +133,3 @@ export const createCheckout = createServerFn({ method: "POST" })
 export const confirmMockPayment = createServerFn({ method: "POST" })
   .validator(z.strictObject({ orderId: z.uuid(), outcome: z.enum(["paid", "failed"]) }))
   .handler(async ({ data }) => found(await payments.confirmMockPayment(getDb(), (await requireUser()).id, data.orderId, data.outcome)));
-
-export const getAdminQuestions = createServerFn({ method: "GET" }).handler(async () => {
-  await requireUser("staff");
-  return BANK;
-});
-
-export const getAdminOverview = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireUser("staff");
-  return { questions: BANK, isAdmin: user.role === "admin" };
-});
