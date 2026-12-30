@@ -1,0 +1,523 @@
+{
+  "subject": "Critical Thinking",
+  "description": "Original practice set: 33 multiple-choice questions with short passages, plus 1 open question, for the elevate prep platform.",
+  "questions": [
+    {
+      "id": "ct01",
+      "subject": "Critical Thinking",
+      "topic": "Logical reasoning",
+      "difficulty": "easy",
+      "passage": "Every member of the Northview drama club is a student at Northview School. Maya is a student at Northview School.",
+      "stem": "Which conclusion follows logically from the two statements?",
+      "options": [
+        "Maya is a member of the drama club.",
+        "Maya is not a member of the drama club.",
+        "Maya may or may not be a member of the drama club; the statements do not decide it.",
+        "Northview School has no drama club this year."
+      ],
+      "correct": 2,
+      "explanation": "The premises only say that drama-club members are students, not that every student is a member. Maya's membership is left undecided."
+    },
+    {
+      "id": "ct02",
+      "subject": "Critical Thinking",
+      "topic": "Logical reasoning",
+      "difficulty": "medium",
+      "passage": "Some painters are architects. All architects enjoy geometry.",
+      "stem": "Which statement must be true?",
+      "options": [
+        "All painters enjoy geometry.",
+        "No painter is an architect.",
+        "Some painters enjoy geometry.",
+        "Some architects are not painters."
+      ],
+      "correct": 2,
+      "explanation": "The painters who are architects are also architects who enjoy geometry, so at least one painter enjoys geometry."
+    },
+    {
+      "id": "ct03",
+      "subject": "Critical Thinking",
+      "topic": "Logical reasoning",
+      "difficulty": "medium",
+      "passage": "If it rains, the outdoor match is cancelled. The outdoor match was cancelled today.",
+      "stem": "Which conclusion is valid?",
+      "options": [
+        "It rained today.",
+        "It did not rain today.",
+        "The match was cancelled, but the premises do not establish why.",
+        "If it rains, the match goes ahead."
+      ],
+      "correct": 2,
+      "explanation": "The premises give rain as a sufficient reason for cancellation, not the only reason. Concluding that it rained would be affirming the consequent."
+    },
+    {
+      "id": "ct04",
+      "subject": "Critical Thinking",
+      "topic": "Logical reasoning",
+      "difficulty": "hard",
+      "passage": "Every train departing from Platform 3 is delayed. Train 47 is delayed.",
+      "stem": "Which of the following must be true?",
+      "options": [
+        "Train 47 departs from Platform 3.",
+        "Train 47 does not depart from Platform 3.",
+        "Train 47 may or may not depart from Platform 3.",
+        "No train departs from Platform 3."
+      ],
+      "correct": 2,
+      "explanation": "Being delayed is compatible with departing from Platform 3 and with departing from elsewhere, so the premises do not settle where Train 47 departs from."
+    },
+    {
+      "id": "ct05",
+      "subject": "Critical Thinking",
+      "topic": "Inference",
+      "difficulty": "easy",
+      "passage": "The library extended its opening hours in March. In April, borrowings were 12 percent higher than in March. The head librarian credits the longer hours for the rise.",
+      "stem": "Which statement follows with certainty from the passage?",
+      "options": [
+        "Longer opening hours caused the rise in borrowings.",
+        "Borrowings in April were higher than in March.",
+        "Borrowings will rise again in May.",
+        "The head librarian is mistaken."
+      ],
+      "correct": 1,
+      "explanation": "The comparison is stated directly in the passage. The cause of the rise, next month's figures, and the librarian's judgement are all left open."
+    },
+    {
+      "id": "ct06",
+      "subject": "Critical Thinking",
+      "topic": "Inference",
+      "difficulty": "medium",
+      "passage": "Three cafés — Bean, Loaf and Steam — all opened in 2024. By the end of 2025, Bean was the only one of the three that had not changed its menu.",
+      "stem": "Which conclusion must be true?",
+      "options": [
+        "All three cafés changed their menus.",
+        "Exactly one café changed its menu.",
+        "At least two of the cafés changed their menus.",
+        "None of the cafés changed their menus."
+      ],
+      "correct": 2,
+      "explanation": "If only Bean had not changed, then both Loaf and Steam had changed, so at least two of the three changed."
+    },
+    {
+      "id": "ct07",
+      "subject": "Critical Thinking",
+      "topic": "Inference",
+      "difficulty": "medium",
+      "passage": "A survey of 400 students found that those who attended at least three study sessions scored, on average, 11 points higher than those who attended none.",
+      "stem": "Which conclusion is best supported?",
+      "options": [
+        "Attending study sessions causes higher scores.",
+        "Session attendance and higher scores are associated among the students surveyed.",
+        "Every student who attends three sessions outscores every student who attends none.",
+        "The 400 students represent all students in the country."
+      ],
+      "correct": 1,
+      "explanation": "The survey reports an average gap, which supports an association within the sample. It does not prove causation, guarantee individual results, or establish representativeness."
+    },
+    {
+      "id": "ct08",
+      "subject": "Critical Thinking",
+      "topic": "Inference",
+      "difficulty": "hard",
+      "passage": "When the night shift was introduced, equipment failures at the factory fell from nine per month to three per month. During the same period the factory also replaced its oldest machines.",
+      "stem": "Which conclusion is best supported?",
+      "options": [
+        "The night shift alone caused the fall in failures.",
+        "Replacing the machines alone caused the fall in failures.",
+        "Failures were lower after the changes, but the data do not show which change was responsible.",
+        "Equipment failures will fall to zero next month."
+      ],
+      "correct": 2,
+      "explanation": "Two changes happened at the same time, so the improvement cannot be attributed to either one on this evidence, and nothing supports a forecast of zero failures."
+    },
+    {
+      "id": "ct09",
+      "subject": "Critical Thinking",
+      "topic": "Assumption identification",
+      "difficulty": "easy",
+      "passage": "The town should build a new swimming pool, argue campaigners, because a survey shows that most residents want one.",
+      "stem": "The argument depends on assuming which of the following?",
+      "options": [
+        "Swimming improves every resident's health.",
+        "The survey fairly represents the views of town residents.",
+        "The town has already set aside money for a pool.",
+        "No existing pool in the town is used."
+      ],
+      "correct": 1,
+      "explanation": "If the survey were unrepresentative, the conclusion would not follow. The other options are not needed for the argument to work."
+    },
+    {
+      "id": "ct10",
+      "subject": "Critical Thinking",
+      "topic": "Assumption identification",
+      "difficulty": "medium",
+      "passage": "Mira argues that phones should be banned in class because exam scores fell in the year after the school allowed phones in class.",
+      "stem": "Which assumption is required for Mira's argument?",
+      "options": [
+        "Phones are bad for students' eyesight.",
+        "Allowing phones in class contributed to the fall in scores.",
+        "Scores have fallen every year since the school opened.",
+        "Banning phones would raise every student's score."
+      ],
+      "correct": 1,
+      "explanation": "Without a link between allowing phones and falling scores, the timing proves nothing. The stronger claims about eyesight or every student are not required."
+    },
+    {
+      "id": "ct11",
+      "subject": "Critical Thinking",
+      "topic": "Assumption identification",
+      "difficulty": "medium",
+      "passage": "An advertisement claims: \"Nine out of ten dentists surveyed recommend Glow toothpaste, so Glow is the best toothpaste available.\"",
+      "stem": "The claim assumes all of the following EXCEPT:",
+      "options": [
+        "The dentists surveyed were selected in a way that represents dentists generally.",
+        "A dentist's recommendation indicates which toothpaste is best.",
+        "Glow costs less than competing toothpastes.",
+        "The survey question was not phrased to push dentists towards one answer."
+      ],
+      "correct": 2,
+      "explanation": "The argument needs a representative sample, an unbiased question and the link between recommendation and 'best'. The price of Glow plays no part in it."
+    },
+    {
+      "id": "ct12",
+      "subject": "Critical Thinking",
+      "topic": "Assumption identification",
+      "difficulty": "hard",
+      "passage": "The council must expand the main road: if it does not, traffic will get worse every year. Expanding the road is the only option being considered.",
+      "stem": "Which assumption underlies the argument?",
+      "options": [
+        "Expanding the road would stop traffic from getting worse.",
+        "Traffic is currently acceptable to most drivers.",
+        "Most residents drive to work.",
+        "Road expansion costs nothing."
+      ],
+      "correct": 0,
+      "explanation": "The conclusion that expanding the road is necessary only follows if expanding it would actually prevent the worsening traffic. The other options do not support the conclusion."
+    },
+    {
+      "id": "ct13",
+      "subject": "Critical Thinking",
+      "topic": "Argument evaluation",
+      "difficulty": "easy",
+      "passage": "Critics call the new bus route a failure because ridership in its first month was low. Supporters point out that ridership rose every week of that month.",
+      "stem": "Which statement most weakens the critics' conclusion?",
+      "options": [
+        "Ridership rose every week during the month.",
+        "The bus route is new.",
+        "Buses are cheaper than taxis.",
+        "Other cities also run bus routes."
+      ],
+      "correct": 0,
+      "explanation": "A steady weekly rise suggests the route is gaining users, which undercuts the claim that it is a failure based on one month's low total."
+    },
+    {
+      "id": "ct14",
+      "subject": "Critical Thinking",
+      "topic": "Argument evaluation",
+      "difficulty": "medium",
+      "passage": "Cinema A raised ticket prices in June, and attendance fell in June. The manager concludes that the price rise caused the fall.",
+      "stem": "Which fact, if true, most weakens the manager's conclusion?",
+      "options": [
+        "A major competing cinema opened two streets away at the start of June.",
+        "Cinema A raised prices by only 10 percent.",
+        "Attendance at Cinema A had been rising before June.",
+        "Local newspapers covered the price change."
+      ],
+      "correct": 0,
+      "explanation": "A new competitor in the same month offers another explanation for the fall, so the price rise alone cannot be blamed."
+    },
+    {
+      "id": "ct15",
+      "subject": "Critical Thinking",
+      "topic": "Argument evaluation",
+      "difficulty": "medium",
+      "passage": "A councilor says the new bike lanes caused a 20 percent fall in car collisions on Main Street in the year after they opened.",
+      "stem": "Which is the best criticism of the councilor's claim?",
+      "options": [
+        "Bike lanes can be dangerous for cyclists.",
+        "Other changes in the same year could explain the fall, so causation is not established.",
+        "A 20 percent fall is a large number.",
+        "Main Street is a long road."
+      ],
+      "correct": 1,
+      "explanation": "Without ruling out other causes, a before-and-after fall shows correlation only. The other options do not address the reasoning."
+    },
+    {
+      "id": "ct16",
+      "subject": "Critical Thinking",
+      "topic": "Argument evaluation",
+      "difficulty": "hard",
+      "passage": "A writer claims that homework is useless, citing one study that found no link between homework and exam results in primary schools.",
+      "stem": "Which criticism best exposes a gap in the writer's claim?",
+      "options": [
+        "The study was conducted recently.",
+        "The study covers primary schools only, so it does not show that homework is useless for older students.",
+        "Homework takes up students' free time.",
+        "One study is never enough evidence."
+      ],
+      "correct": 1,
+      "explanation": "The claim generalises beyond the study's population. That is a precise, text-based gap; the other criticisms are vague or off the point."
+    },
+    {
+      "id": "ct17",
+      "subject": "Critical Thinking",
+      "topic": "Evidence interpretation",
+      "difficulty": "easy",
+      "passage": "In a school poll, 120 students chose tea, 80 chose coffee, 50 chose juice and 30 chose something else.",
+      "stem": "What fraction of the students polled chose tea?",
+      "options": [
+        "$\\dfrac{3}{7}$",
+        "$\\dfrac{2}{7}$",
+        "$\\dfrac{5}{7}$",
+        "$\\dfrac{3}{5}$",
+        "$\\dfrac{1}{2}$"
+      ],
+      "correct": 0,
+      "explanation": "Total polled $= 120 + 80 + 50 + 30 = 280$. The tea fraction is $\\dfrac{120}{280} = \\dfrac{3}{7}$."
+    },
+    {
+      "id": "ct18",
+      "subject": "Critical Thinking",
+      "topic": "Evidence interpretation",
+      "difficulty": "medium",
+      "passage": "Late buses at the depot fell from 200 in 2019 to 150 in 2022, then rose to 180 in 2023.",
+      "stem": "Which statement is accurate?",
+      "options": [
+        "The fewest late buses were recorded in 2023.",
+        "Late buses fell every year from 2019 to 2023.",
+        "The 2023 figure was higher than 2022 but still below 2019.",
+        "Late buses returned to the 2019 level in 2023."
+      ],
+      "correct": 2,
+      "explanation": "The lowest figure was 2022, the series did not fall every year, and 180 is below 200, so only the third statement fits the figures."
+    },
+    {
+      "id": "ct19",
+      "subject": "Critical Thinking",
+      "topic": "Evidence interpretation",
+      "difficulty": "medium",
+      "passage": "In a trial, 45 of 60 patients using the new therapy reported improvement, compared with 30 of 60 patients who did not use it.",
+      "stem": "Which statement correctly describes the results?",
+      "options": [
+        "The therapy guaranteed improvement for every patient.",
+        "Improvement was reported by 75 percent of the therapy group and 50 percent of the comparison group.",
+        "The therapy group improved twice as often as the comparison group.",
+        "No patient in the comparison group improved."
+      ],
+      "correct": 1,
+      "explanation": "$45 \\div 60 = 75\\%$ and $30 \\div 60 = 50\\%$. The therapy group's rate is 1.5 times the comparison group's, not twice, and 15 patients in that group saw no improvement."
+    },
+    {
+      "id": "ct20",
+      "subject": "Critical Thinking",
+      "topic": "Evidence interpretation",
+      "difficulty": "hard",
+      "passage": "A regional report shows that average income rose 8 percent last year while median income rose only 2 percent.",
+      "stem": "Which interpretation is best supported?",
+      "options": [
+        "Every household's income rose by about 8 percent.",
+        "Most households' incomes rose faster than the average.",
+        "The gains were concentrated among higher earners, pulling the average up more than the middle value.",
+        "Inflation fell by 6 percent."
+      ],
+      "correct": 2,
+      "explanation": "The mean is pulled up by large gains at the top, while the median — the middle household — barely moved. Nothing here describes individual households or inflation."
+    },
+    {
+      "id": "ct21",
+      "subject": "Critical Thinking",
+      "topic": "Reading comprehension",
+      "difficulty": "easy",
+      "passage": "The school introduced a free breakfast programme in September. First-period attendance rose from 88 to 94 percent, and teachers reported fewer students asking to leave early.",
+      "stem": "Which is the best summary of the passage?",
+      "options": [
+        "Breakfast improves every student's exam grades.",
+        "First-period attendance and punctuality improved after the free breakfast programme began.",
+        "Students were hungrier in September than in other months.",
+        "The breakfast programme was later extended to lunch."
+      ],
+      "correct": 1,
+      "explanation": "The passage links the programme with better attendance and fewer early departures. Grades, hunger and a later extension are never mentioned."
+    },
+    {
+      "id": "ct22",
+      "subject": "Critical Thinking",
+      "topic": "Reading comprehension",
+      "difficulty": "medium",
+      "passage": "The museum's charge-free day brought in many more visitors than a normal day, although it also produced longer queues and complaints from regular members who found the galleries crowded.",
+      "stem": "What does the passage as a whole suggest?",
+      "options": [
+        "The charge-free day should be cancelled immediately.",
+        "The charge-free day had both a benefit and a drawback.",
+        "Regular members never visit the museum.",
+        "Free entry always causes complaints."
+      ],
+      "correct": 1,
+      "explanation": "The word 'although' sets the extra visitors against crowding and complaints, so the passage presents both a gain and a cost."
+    },
+    {
+      "id": "ct23",
+      "subject": "Critical Thinking",
+      "topic": "Reading comprehension",
+      "difficulty": "medium",
+      "passage": "Some visitors praise the new park's wildflower meadows, while others call the uncut grass a sign of neglect. The designer says the meadow is a deliberately planted habitat for insects.",
+      "stem": "How would the designer most likely respond to the critics?",
+      "options": [
+        "The meadow was left unmaintained to save money.",
+        "The meadow is an intentional habitat, not an oversight.",
+        "Insects matter more than visitors.",
+        "The critics should stop visiting the park."
+      ],
+      "correct": 1,
+      "explanation": "The designer's stated position is that the meadow is deliberate and serves an ecological purpose, which directly answers the charge of neglect."
+    },
+    {
+      "id": "ct24",
+      "subject": "Critical Thinking",
+      "topic": "Reading comprehension",
+      "difficulty": "hard",
+      "passage": "Leila checked the timetable twice before leaving home. The bus was due at 7:40 and she reached the stop at 7:35. When her friend asked why she was so early, Leila said that last week a bus had left without her.",
+      "stem": "Which inference about Leila is best supported?",
+      "options": [
+        "Buses on this route are always late.",
+        "Leila arrived early because a bus left without her last week.",
+        "Leila dislikes waiting at the bus stop.",
+        "The 7:40 bus was cancelled that day."
+      ],
+      "correct": 1,
+      "explanation": "Her own explanation ties the early arrival to last week's missed bus. Punctuality of the route, her feelings about waiting and a cancellation are not supported."
+    },
+    {
+      "id": "ct25",
+      "subject": "Critical Thinking",
+      "topic": "Quantitative reasoning",
+      "difficulty": "easy",
+      "passage": "A juice stand sells single bottles for 150 tenge. Samira buys 8 bottles and pays with a 1500 tenge note.",
+      "stem": "How much change should she receive, in tenge?",
+      "options": ["$200$", "$250$", "$300$", "$350$", "$400$"],
+      "correct": 2,
+      "explanation": "Eight bottles cost $8 \\times 150 = 1200$ tenge, so the change is $1500 - 1200 = 300$ tenge."
+    },
+    {
+      "id": "ct26",
+      "subject": "Critical Thinking",
+      "topic": "Quantitative reasoning",
+      "difficulty": "easy",
+      "passage": "A pancake recipe uses 2 eggs to make 6 pancakes.",
+      "stem": "How many eggs are needed to make 15 pancakes?",
+      "options": ["$4$", "$5$", "$6$", "$7$", "$8$"],
+      "correct": 1,
+      "explanation": "The recipe scales by a factor of $15 \\div 6 = 2.5$, so $2 \\times 2.5 = 5$ eggs are needed."
+    },
+    {
+      "id": "ct27",
+      "subject": "Critical Thinking",
+      "topic": "Quantitative reasoning",
+      "difficulty": "medium",
+      "passage": "A phone's battery falls from 80 percent to 50 percent over 3 hours of continuous use, at a steady rate.",
+      "stem": "At the same rate, how long would a full 100 percent charge last?",
+      "options": ["$6$ hours", "$7$ hours", "$8$ hours", "$9$ hours", "$10$ hours"],
+      "correct": 4,
+      "explanation": "The battery falls 30 percent in 3 hours, i.e. 10 percent per hour, so a full charge lasts $100 \\div 10 = 10$ hours."
+    },
+    {
+      "id": "ct28",
+      "subject": "Critical Thinking",
+      "topic": "Quantitative reasoning",
+      "difficulty": "hard",
+      "passage": "Shop X sells a pair of headphones for 12000 tenge with 15 percent off. Shop Y sells the same headphones for 10000 tenge with no discount.",
+      "stem": "How much cheaper is Shop Y's price than Shop X's discounted price, in tenge?",
+      "options": ["$100$", "$150$", "$200$", "$250$", "$300$"],
+      "correct": 2,
+      "explanation": "Shop X's price is $12000 \\times 0.85 = 10200$ tenge, so Shop Y is $10200 - 10000 = 200$ tenge cheaper."
+    },
+    {
+      "id": "ct29",
+      "subject": "Critical Thinking",
+      "topic": "Drawing conclusions",
+      "difficulty": "easy",
+      "passage": "Every room in the old wing of the school has a working fire alarm except the storeroom. On Friday the alarm test sounded in every room that was tested; the storeroom was not tested.",
+      "stem": "Which conclusion is justified?",
+      "options": [
+        "The storeroom's alarm works.",
+        "The storeroom's alarm is broken.",
+        "The storeroom's alarm status is still unknown after Friday's test.",
+        "Every alarm in the school works."
+      ],
+      "correct": 2,
+      "explanation": "Because the storeroom was skipped, Friday's test tells us nothing about its alarm, and the passage never says it works."
+    },
+    {
+      "id": "ct30",
+      "subject": "Critical Thinking",
+      "topic": "Drawing conclusions",
+      "difficulty": "medium",
+      "passage": "Nurlan sometimes takes the 7:15 bus to school and sometimes walks. Whenever he takes that bus he is not late. Today Nurlan was late.",
+      "stem": "Which conclusion follows?",
+      "options": [
+        "Nurlan took the 7:15 bus today.",
+        "Nurlan did not take the 7:15 bus today.",
+        "Nurlan walked to school today.",
+        "Nurlan is always late."
+      ],
+      "correct": 1,
+      "explanation": "If the bus always means not being late, then being late rules out the 7:15 bus. It does not prove he walked, since other journeys are possible."
+    },
+    {
+      "id": "ct31",
+      "subject": "Critical Thinking",
+      "topic": "Drawing conclusions",
+      "difficulty": "medium",
+      "passage": "No boats cross the lake when the wind exceeds 40 km/h. The noon ferry did not cross the lake today.",
+      "stem": "Which conclusion is best supported?",
+      "options": [
+        "The wind exceeded 40 km/h at noon today.",
+        "The wind was below 40 km/h at noon today.",
+        "The ferry's failure to cross does not by itself show that the wind was too strong.",
+        "The ferry never crosses at noon."
+      ],
+      "correct": 2,
+      "explanation": "Strong wind is one reason for staying in port, but not the only possible one, so the cancellation alone does not prove the wind was high."
+    },
+    {
+      "id": "ct32",
+      "subject": "Critical Thinking",
+      "topic": "Drawing conclusions",
+      "difficulty": "hard",
+      "passage": "In a small trial, 8 of 10 plants given fertiliser A grew well, while 7 of 10 plants given only water grew well.",
+      "stem": "Which conclusion is best supported?",
+      "options": [
+        "Fertiliser A always works.",
+        "Fertiliser A is proven to be the best treatment.",
+        "The results suggest a possible advantage for fertiliser A, but the sample is too small for a firm conclusion.",
+        "Neither treatment had any effect."
+      ],
+      "correct": 2,
+      "explanation": "A one-plant difference out of ten is weak evidence: it hints at an advantage but cannot support a firm claim, and 15 plants did grow well."
+    },
+    {
+      "id": "ct33",
+      "subject": "Critical Thinking",
+      "topic": "Drawing conclusions",
+      "difficulty": "hard",
+      "passage": "The arcade has exactly three shops: a bakery, a newsagent and a chemist. On the public holiday exactly two of the three were open. The bakery was open and the newsagent was closed.",
+      "stem": "Which conclusion must be true?",
+      "options": [
+        "The bakery was closed.",
+        "The newsagent was open.",
+        "The chemist was open.",
+        "All three shops were open."
+      ],
+      "correct": 2,
+      "explanation": "Two shops were open. The bakery accounts for one and the newsagent is closed, so the chemist must be the second shop that was open."
+    }
+  ],
+  "openQuestion": {
+    "id": "ct-open",
+    "subject": "Critical Thinking",
+    "topic": "Extended response",
+    "difficulty": "hard",
+    "prompt": "A city council is considering making bus travel free for everyone under 18. Supporters say free buses will reduce traffic and help families on tight budgets. Opponents say the scheme would cost too much and that some students would use it only for leisure trips. Write a response of about 150-200 words in which you: state whether you support or oppose the scheme, give at least two reasons for your position, and answer at least one objection from the other side.",
+    "explanation": "Model approach: open with a clear position; develop two distinct reasons (for example traffic reduction and household cost); name one opposing objection and answer it directly; acknowledge a limitation such as the need for a costed trial. Strong responses organise the points in short paragraphs and do not merely restate the prompt. Suggested marking notes: clear position (1 mark), two supported reasons (2 marks), engagement with an objection (1 mark), clarity and structure (1 mark)."
+  }
+}
