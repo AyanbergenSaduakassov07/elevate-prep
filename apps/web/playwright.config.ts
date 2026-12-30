@@ -21,7 +21,8 @@ export default defineConfig({
       PORT: String(PORT),
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: randomUUID() + randomUUID(),
-      MAIL_TRANSPORT: "log",
+      // The production build refuses the log mail sender without this.
+      ALLOW_LOG_MAIL: "true",
       MAIL_LOG_FILE: process.env.MAIL_LOG_FILE,
     },
   },

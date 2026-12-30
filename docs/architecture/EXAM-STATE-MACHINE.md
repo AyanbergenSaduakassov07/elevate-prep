@@ -35,7 +35,7 @@ later `attempt_reviews` row and never changes the numeric score.
 | From | Trigger | To | Side effects |
 |---|---|---|---|
 | (none) | `startAttempt` (ownership + entitlement) | `in_progress` | consume credit, insert attempt, insert section 1 row, issue resume token, event `started` |
-| `in_progress` | Section deadline or candidate submits section, another section remains | `section_break` if `break_after_seconds > 0`, else `in_progress` | close section row; insert next section row with `started_at = max(now(), previous deadline)` and fixed `deadline_at` |
+| `in_progress` | Section deadline or candidate submits section, another section remains | `section_break` if `break_after_seconds > 0`, else `in_progress` | close section row; insert next section row with `started_at` = now on submit, or the expired `deadline_at` on timeout (plus any break), and fixed `deadline_at` |
 | `in_progress` | Section deadline or candidate submits section, no section remains | `submitted` | close section, score, insert `results`, submit_reason `candidate` or `timeout` |
 | `in_progress` | `submitAttempt` from candidate | `submitted` | same finalize path, reason `candidate` |
 | `section_break` | `break_ends_at` reached (on request or sweeper) | `in_progress` (next section starts at `break_ends_at`) or `submitted` | next section row already exists or is created at transition |

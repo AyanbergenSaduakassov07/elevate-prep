@@ -150,7 +150,8 @@ export interface OwnedAttemptWriter {
   attachLease(tokenHash: Buffer): Promise<Attempt | undefined>;
   updateState(patch: AttemptStatePatch): Promise<Attempt | undefined>;
   completeSection(position: number, reason: CompletionReason): Promise<AttemptSection | undefined>;
-  openSection(position: number): Promise<AttemptSection | undefined>;
+  /** Without `startedAt` the section starts now, or at the end of a scheduled break. */
+  openSection(position: number, startedAt?: Date): Promise<AttemptSection | undefined>;
   getExamVersion(): Promise<ExamVersion | undefined>;
   getSections(): Promise<AttemptSection[] | undefined>;
   getAnswers(): Promise<AttemptAnswer[] | undefined>;
@@ -191,7 +192,7 @@ export function withOwnedAttempt<T>(
           ...patch, updatedAt: sql`clock_timestamp()`,
         }).where(mutable).returning())[0]),
         completeSection: (position, reason) => run(() => completeSection(tx, userId, attemptId, position, reason)),
-        openSection: (position) => run(() => openSection(tx, userId, attemptId, position)),
+        openSection: (position, startedAt) => run(() => openSection(tx, userId, attemptId, position, startedAt)),
         getExamVersion: () => run(() => getAttemptExamVersion(tx, userId, attemptId)),
         getSections: () => run(() => getAttemptSections(tx, userId, attemptId)),
         getAnswers: () => run(() => getAttemptAnswers(tx, userId, attemptId)),

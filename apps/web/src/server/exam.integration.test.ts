@@ -48,9 +48,10 @@ const op = (sectionPosition: number, position: number, patch: Partial<AnswerOp> 
 });
 
 /** Moves the running section's clock into the past. */
-const expire = (attemptId: string) => database.pool.query(
-  `update attempt_sections set started_at = clock_timestamp() - interval '2 hours', deadline_at = clock_timestamp() - interval '1 second'
-   where attempt_id = $1 and completed_at is null`, [attemptId]);
+const expire = (attemptId: string, secondsAgo = 1) => database.pool.query(
+  `update attempt_sections set started_at = clock_timestamp() - interval '3 hours',
+     deadline_at = clock_timestamp() - make_interval(secs => $2)
+   where attempt_id = $1 and completed_at is null`, [attemptId, secondsAgo]);
 
 describe("import", () => {
   it("is repeatable and refuses changed content under the same version", async () => {
@@ -155,6 +156,24 @@ describe("attempt", () => {
     expect(await getAttempts(database.db, userId)).toMatchObject([{ mathCorrect: 0, ctCorrect: 0 }]);
   });
 
+  it("times the next section from the expired deadline, not from when the candidate came back", async () => {
+    const userId = await student("away");
+    const { attemptId } = await begin(userId);
+    await expire(attemptId, 600);
+    const second = question(await getExamState(database.db, userId, attemptId));
+    const { rows } = await database.pool.query(
+      "select position, started_at, deadline_at from attempt_sections where attempt_id = $1 order by position", [attemptId]);
+    expect(rows[1].started_at).toEqual(rows[0].deadline_at);
+    expect(second.deadlineAt - second.serverNow).toBeLessThanOrEqual(3_000_000);
+  });
+
+  it("submits in one step when every section's time passed while away", async () => {
+    const userId = await student("gone");
+    const { attemptId } = await begin(userId);
+    await expire(attemptId, 4000);
+    expect(await getExamState(database.db, userId, attemptId)).toMatchObject({ phase: "submitted" });
+  });
+
   it("keeps a running attempt on its version when a new one is imported", async () => {
     const userId = await student("versions");
     const { attemptId } = await begin(userId);
@@ -175,8 +194,11 @@ describe("attempt", () => {
     await client.query("update exam_sections set break_after_seconds = 600 where position = 1");
     await client.query("set session_replication_role = origin");
     client.release();
+    await expire(attemptId, 100);
     const paused = await finishSection(database.db, userId, attemptId, lease, 1);
     expect(paused).toMatchObject({ phase: "break", nextSection: "Critical Thinking" });
+    // The break counts from the expired deadline, 100 s ago.
+    if (paused?.phase === "break") expect(paused.breakEndsAt - paused.serverNow).toBeLessThanOrEqual(500_000);
     await database.pool.query("update attempts set break_ends_at = clock_timestamp() - interval '1 second' where id = $1", [attemptId]);
     expect(question(await getExamState(database.db, userId, attemptId)).section.position).toBe(2);
   });

@@ -19,3 +19,4 @@ export { seedDemoExam } from "./seed.ts";
 export { migrateDatabase } from "./migrate.ts";
 export { importMock, type MockInput } from "./import-mock.ts";
 export * from "./repositories/payments.ts";
+export * from "./repositories/rate-limit.ts";

@@ -5,11 +5,14 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string({ error: "is required" }).min(32, "must be at least 32 characters"),
   BETTER_AUTH_URL: z.url("must be the public URL of the app"),
   NODE_ENV: z.string().optional(),
-  // Only the development sender exists: it writes links to the server log.
-  MAIL_TRANSPORT: z.literal("log").optional(),
+  // The only mail sender writes links (which sign people in) to the log and to MAIL_LOG_FILE.
+  ALLOW_LOG_MAIL: z.literal("true").optional(),
   MAIL_LOG_FILE: z.string().min(1).optional(),
-}).refine((env) => env.NODE_ENV !== "production" || env.MAIL_TRANSPORT, {
-  path: ["MAIL_TRANSPORT"], message: "must be set in production (only \"log\" exists, which sends no email)",
+  // Client address for rate limits: set only what your own proxy overwrites or appends to.
+  TRUSTED_IP_HEADER: z.string().min(1).optional(),
+  TRUSTED_PROXIES: z.string().min(1).optional(),
+}).refine((env) => env.NODE_ENV === "development" || env.NODE_ENV === "test" || env.ALLOW_LOG_MAIL, {
+  path: ["ALLOW_LOG_MAIL"], message: "must be \"true\" outside NODE_ENV development or test: no real email sender exists yet",
 });
 
 export type AppEnv = z.infer<typeof schema>;

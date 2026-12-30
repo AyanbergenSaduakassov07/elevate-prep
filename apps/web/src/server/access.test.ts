@@ -16,10 +16,19 @@ describe("access", () => {
     expect([allows(undefined, "student"), allows("student,admin", "admin")]).toEqual([false, false]);
   });
 
+  const env = { DATABASE_URL: "postgresql://u:p@localhost/db", BETTER_AUTH_URL: "http://localhost:3000", BETTER_AUTH_SECRET: "x".repeat(32) };
+
   it("refuses to start without a real secret", () => {
-    const env = { DATABASE_URL: "postgresql://u:p@localhost/db", BETTER_AUTH_URL: "http://localhost:3000", BETTER_AUTH_SECRET: "x".repeat(32) };
-    expect(parseEnv(env).BETTER_AUTH_URL).toBe(env.BETTER_AUTH_URL);
-    expect(() => parseEnv({ ...env, BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
-    expect(() => parseEnv({ ...env, NODE_ENV: "production" })).toThrow(/MAIL_TRANSPORT/);
+    expect(parseEnv({ ...env, NODE_ENV: "development" }).BETTER_AUTH_URL).toBe(env.BETTER_AUTH_URL);
+    expect(() => parseEnv({ ...env, NODE_ENV: "development", BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it("logs mail links only in development, test, or by explicit opt-in", () => {
+    for (const NODE_ENV of ["development", "test"]) expect(() => parseEnv({ ...env, NODE_ENV })).not.toThrow();
+    for (const NODE_ENV of [undefined, "production", "staging", "Development"]) {
+      expect(() => parseEnv({ ...env, NODE_ENV })).toThrow(/ALLOW_LOG_MAIL/);
+      expect(() => parseEnv({ ...env, NODE_ENV, MAIL_LOG_FILE: "/tmp/x" })).toThrow(/ALLOW_LOG_MAIL/);
+    }
+    expect(() => parseEnv({ ...env, NODE_ENV: "production", ALLOW_LOG_MAIL: "true", MAIL_LOG_FILE: "/tmp/x" })).not.toThrow();
   });
 });

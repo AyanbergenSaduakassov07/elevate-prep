@@ -46,7 +46,7 @@ pnpm typecheck
 pnpm test            # needs `pnpm db:up`; creates and removes its own databases
 pnpm build
 pnpm e2e             # first time: pnpm --filter @elevate/web exec playwright install chromium
-pnpm start           # serves the production build on port 4173 (set BETTER_AUTH_URL to match)
+pnpm start           # production build on port 4173; needs BETTER_AUTH_URL to match and ALLOW_LOG_MAIL=true
 ```
 
 Not built yet: paid checkout, real email, a sweeper for abandoned attempts (they are scored the next time their

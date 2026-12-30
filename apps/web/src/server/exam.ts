@@ -50,12 +50,14 @@ async function advance(writer: OwnedAttemptWriter, version: ExamVersion, positio
     if (!await writer.finalize(reason, await score(writer, version))) throw new Error("The attempt could not be finalized");
     return { status: "submitted" as const, breakEndsAt: null };
   }
+  // After a timeout everything follows from the missed deadline, so staying away gains no time.
+  const expired = reason === "timeout" ? (await writer.getSections())!.find((s) => s.position === position)!.deadlineAt : undefined;
   await writer.completeSection(position, reason);
   const rest = section.breakAfterSeconds;
   const next = { currentSection: position + 1 };
-  const breakEndsAt = rest > 0 ? new Date((await writer.now()).getTime() + rest * 1000) : null;
+  const breakEndsAt = rest > 0 ? new Date((expired ?? await writer.now()).getTime() + rest * 1000) : null;
   await writer.updateState(breakEndsAt ? { ...next, status: "section_break", breakEndsAt } : next);
-  await writer.openSection(position + 1);
+  await writer.openSection(position + 1, breakEndsAt ?? expired);
   return { status: breakEndsAt ? "section_break" as const : "in_progress" as const, breakEndsAt };
 }
 
