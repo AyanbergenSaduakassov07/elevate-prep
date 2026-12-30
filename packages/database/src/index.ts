@@ -12,3 +12,6 @@ export {
   type DatabaseEnv,
 } from "./env.ts";
 export { schema, type DatabaseSchema } from "./schema/index.ts";
+export * from "./repositories/attempts.ts";
+export * from "./repositories/content.ts";
+export * from "./repositories/payments.ts";

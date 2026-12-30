@@ -16,10 +16,11 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/env.test.ts",
+    "test": "node --test src/*.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "node src/seed-cli.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -27,8 +28,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@better-auth/drizzle-adapter": "1.7.32",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "better-auth": "1.7.32",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2"
   }
