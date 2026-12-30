@@ -23,7 +23,17 @@ const countedMock = sql`attempts.status = 'submitted' and (
 )`;
 
 export function listCountedMocks(db: DatabaseReader, userId: string) {
-  return db.select({ attemptId: attempts.id, templateId: examVersions.templateId }).from(attempts)
+  return db.select({
+    attemptId: attempts.id, templateId: examVersions.templateId,
+    /** Every question has an answer. */
+    complete: sql<boolean>`(
+      select count(*) from attempt_answers aa
+      where aa.attempt_id = attempts.id and (aa.selected_label is not null or aa.open_text ~ '\\S')
+    ) >= (
+      select count(*) from exam_sections es
+      join exam_question_sets eq on eq.exam_section_id = es.id where es.exam_version_id = attempts.exam_version_id
+    )`,
+  }).from(attempts)
     .innerJoin(examVersions, eq(examVersions.id, attempts.examVersionId))
     .where(and(eq(attempts.userId, userId), countedMock));
 }
@@ -60,6 +70,25 @@ export async function refreshStreak(tx: DatabaseTransaction, userId: string): Pr
       longest_days = excluded.longest_days, last_active_date = excluded.last_active_date`);
 }
 
+/** Distinct questions answered today (mock and practice), in the user's time zone. Feeds the daily goal only, never XP. */
+export async function countAnsweredToday(db: DatabaseReader, userId: string): Promise<number> {
+  const today = sql`(now() at time zone ${zoneOf(userId)})::date`;
+  const { rows } = await db.execute<{ n: number }>(sql`
+    select count(*)::int as n from (
+      select distinct eq.question_version_id from attempt_answers aa
+        join attempts a on a.id = aa.attempt_id
+        join exam_sections es on es.exam_version_id = a.exam_version_id and es.position = aa.section_position
+        join exam_question_sets eq on eq.exam_section_id = es.id and eq.position = aa.question_position
+        where a.user_id = ${userId} and (aa.selected_label is not null or aa.open_text ~ '\\S')
+          and (aa.updated_at at time zone ${zoneOf(userId)})::date = ${today}
+      union
+      select p.question_version_id from practice_answers p
+        join practice_sessions s on s.id = p.practice_session_id
+        where s.user_id = ${userId} and (p.answered_at at time zone ${zoneOf(userId)})::date = ${today}
+    ) answered`);
+  return rows[0]!.n;
+}
+
 /** A streak is still alive if the last active day is today or yesterday in the user's time zone. */
 export async function getProgressTotals(db: DatabaseReader, userId: string) {
   const [xp] = await db.select({ total: sql<number>`coalesce(sum(${xpEvents.amount}), 0)::int` })
@@ -77,6 +106,19 @@ export async function getProgressTotals(db: DatabaseReader, userId: string) {
     xp: xp!.total, streakDays: streak?.alive ? streak.current : 0, longestStreakDays: streak?.longest ?? 0,
     practiceAnswered: practice!.answered, practiceCorrect: practice!.correct,
   };
+}
+
+/** Topics that have a scored question on a published mock. */
+export function listExamTopics(db: DatabaseReader) {
+  return db.selectDistinct({ id: topics.id, name: topics.name, subjectCode: subjects.code }).from(examVersions)
+    .innerJoin(examTemplates, eq(examTemplates.id, examVersions.templateId))
+    .innerJoin(examSections, eq(examSections.examVersionId, examVersions.id))
+    .innerJoin(examQuestionSets, eq(examQuestionSets.examSectionId, examSections.id))
+    .innerJoin(questionVersions, eq(questionVersions.id, examQuestionSets.questionVersionId))
+    .innerJoin(topics, eq(topics.id, questionVersions.topicId))
+    .innerJoin(subjects, eq(subjects.id, topics.subjectId))
+    .where(and(eq(examTemplates.mode, "cardiff_mock"), eq(examVersions.status, "published"), eq(questionVersions.kind, "mcq")))
+    .orderBy(asc(topics.name));
 }
 
 const optionsOf = (db: DatabaseReader, versionIds: string[]) => db.select({

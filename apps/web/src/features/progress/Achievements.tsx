@@ -1,6 +1,7 @@
 import { AppShell } from "../../components/shells";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Progress } from "../../components/ui";
 import type { getAchievements } from "../../data/api";
+import { Medal } from "./art";
 
 export function Achievements({ data }: { data: Awaited<ReturnType<typeof getAchievements>> }) {
   return (
@@ -17,6 +18,7 @@ export function Achievements({ data }: { data: Awaited<ReturnType<typeof getAchi
         {data.map((a) => (
           <li key={a.code} className="grid">
             <Card>
+              <Medal earned={a.progress >= a.target} className="mb-3 size-14" />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base">{a.title}</h2>
                 <Badge tone={a.progress >= a.target ? "ok" : "neutral"}>{a.progress >= a.target ? "Earned" : `${a.progress} of ${a.target}`}</Badge>

@@ -84,6 +84,7 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   return {
     firstName: user.name.split(" ")[0] ?? user.name, attempts, topics,
     mocks: await results.getMocks(db, user.id), totals: await progress.getTotals(db, user.id),
+    game: await progress.getGame(db, user.id), skills: await results.getSkillMap(db, topics),
   };
 });
 
@@ -95,6 +96,9 @@ export const getHistory = createServerFn({ method: "GET" }).handler(async () => 
 
 export const getAchievements = createServerFn({ method: "GET" })
   .handler(async () => progress.getAchievements(getDb(), (await requireUser()).id));
+
+export const getGame = createServerFn({ method: "GET" })
+  .handler(async () => progress.getGame(getDb(), (await requireUser()).id));
 
 export const getMistakes = createServerFn({ method: "GET" })
   .handler(async () => progress.getMistakes(getDb(), (await requireUser()).id));

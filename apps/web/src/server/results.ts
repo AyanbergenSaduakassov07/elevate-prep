@@ -1,7 +1,7 @@
 /** Read side: catalog, history, results, review and analytics for one user. */
 import {
   getAttemptAnswerKeys, getAttemptAnswers, getAttemptQuestions, getReviewNotes, hasExamCredit, listAttemptSummaries,
-  listPublishedExams, listTopics, type Database,
+  listCountedMocks, listExamTopics, listPublishedExams, listTopics, type Database,
 } from "@elevate/database";
 import { scoreRaw } from "@elevate/domain";
 import type { ReviewItem } from "../features/results/data.ts";
@@ -22,6 +22,8 @@ async function summaries(db: Database, userId: string) {
 /** The importer files a question without a topic tag under this name. */
 export const UNTAGGED = "General";
 export const topicLabel = (name: string) => (name === UNTAGGED ? "No topic tag" : name);
+const topicName = (name: string, section: SectionId) =>
+  (name === UNTAGGED ? `${EXAM_SPEC.sections.find((s) => s.id === section)!.name}, not split by topic` : name);
 const sectionOf = (subjectCode: string): SectionId => (subjectCode === "math" ? "MATH" : "CT");
 
 export async function getMocks(db: Database, userId: string): Promise<Mock[]> {
@@ -54,9 +56,14 @@ export async function getAttempts(db: Database, userId: string): Promise<ScoredA
   });
 }
 
+/** Each mock counts once, by its latest sitting with enough answers, so retaking does not pile up evidence. */
 async function topicsFrom(db: Database, userId: string): Promise<Topic[]> {
   const sums = new Map<string, { correct: number; total: number }>();
-  for (const { result } of await summaries(db, userId)) {
+  const rows = await summaries(db, userId);
+  const counted = new Set((await listCountedMocks(db, userId)).map((c) => c.attemptId));
+  // Rows are newest first.
+  const latest = rows.filter((row, i) => counted.has(row.id) && rows.findIndex((r) => r.code === row.code && counted.has(r.id)) === i);
+  for (const { result } of latest) {
     for (const [id, t] of Object.entries((result?.perTopic ?? {}) as Record<string, { correct: number; total: number }>)) {
       const sum = sums.get(id) ?? { correct: 0, total: 0 };
       sums.set(id, { correct: sum.correct + t.correct, total: sum.total + t.total });
@@ -66,10 +73,18 @@ async function topicsFrom(db: Database, userId: string): Promise<Topic[]> {
   return names.flatMap(({ id, name, subjectCode }) => {
     const sum = sums.get(id);
     const section = sectionOf(subjectCode);
-    const label = name === UNTAGGED ? `${EXAM_SPEC.sections.find((s) => s.id === section)!.name}, not split by topic` : name;
-    return sum ? [{ id, name: label, section, mastery: Math.round((sum.correct / sum.total) * 100), answered: sum.total }] : [];
+    return sum ? [{ id, name: topicName(name, section), section, mastery: Math.round((sum.correct / sum.total) * 100), answered: sum.total }] : [];
   });
 }
+
+/** Every topic on a published mock, with this user's share right where they have sat it. */
+export async function getSkillMap(db: Database, mine: readonly Topic[]) {
+  return (await listExamTopics(db)).map(({ id, name, subjectCode }) => {
+    const section = sectionOf(subjectCode);
+    return { id, section, name: topicName(name, section), mastery: mine.find((t) => t.id === id)?.mastery ?? null };
+  });
+}
+export type Skill = Awaited<ReturnType<typeof getSkillMap>>[number];
 
 export async function getAnalytics(db: Database, userId: string) {
   return { attempts: await getAttempts(db, userId), topics: await topicsFrom(db, userId) };

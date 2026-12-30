@@ -4,12 +4,12 @@ import { parseContent } from "@elevate/content";
 import { importMock, retireDemoContent, schema, seedProducts } from "@elevate/database";
 import { seedPractice } from "../../../../packages/database/test/seed-fixtures.ts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestDatabase, fixtureMock } from "../../test/support";
+import { createTestDatabase, fixtureKeys, fixtureMock } from "../../test/support";
 import { finishSection, startExam } from "./exam";
 import { confirmMockPayment, createCheckout, getPurchases } from "./payments";
 import { checkPractice, getPracticeOverview, getPracticeSet } from "./practice";
-import { getAchievements, getMistakes, getPracticeHistory, getTotals } from "./progress";
-import { getMocks } from "./results";
+import { getAchievements, getGame, getMistakes, getPracticeHistory, getTotals } from "./progress";
+import { getAnalytics, getMocks } from "./results";
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 
@@ -220,6 +220,7 @@ describe("practice and XP", () => {
     expect(await getMistakes(database.db, userId)).toHaveLength(50);
     const earned = (await getAchievements(database.db, userId)).filter((a) => a.progress >= a.target);
     expect(earned.map((a) => a.code)).toEqual(["first-mock"]);
+    expect(await getGame(database.db, userId)).toMatchObject({ xp: 100, streakDays: 1, answeredToday: 10 });
   });
 
   it("gives nothing for a barely answered mock and pays each exam once", async () => {
@@ -232,6 +233,41 @@ describe("practice and XP", () => {
     await sit(userId, "paid-a", 10);
     expect(await getTotals(database.db, userId)).toMatchObject({ xp: 100, streakDays: 1 });
     expect((await getAchievements(database.db, userId)).find((a) => a.code === "three-mocks")!.progress).toBe(2);
+  });
+
+  it("awards a full paper and a personal best from real sittings, and keeps the best once earned", async () => {
+    const userId = await student();
+    await grant(userId, 3);
+    const keys = fixtureKeys();
+    const sitAll = async (right: number) => {
+      const started = await start(userId, "paid-a");
+      if (started.kind !== "ok") throw new Error(started.kind);
+      const { attemptId } = started.state;
+      let clientSeq = 0;
+      for (const [index, size] of [30, 34].entries()) {
+        const ops = Array.from({ length: size }, (_, i) => {
+          const open = index === 1 && i === 33;
+          const key = keys[index]![i]!;
+          const chosen = index === 0 && i < right ? key : key === "A" ? "B" : "A";
+          return {
+            opId: randomUUID(), clientSeq: ++clientSeq, sectionPosition: index + 1, position: i + 1,
+            selectedLabel: open ? null : chosen, openText: open ? "An answer." : null, flagged: false, eliminated: [],
+          };
+        });
+        await finishSection(database.db, userId, attemptId, started.lease, index + 1, ops);
+      }
+    };
+    const badges = async () => Object.fromEntries((await getAchievements(database.db, userId)).map((a) => [a.code, a.progress]));
+    await sitAll(5);
+    expect(await badges()).toMatchObject({ "full-paper": 1, "personal-best": 0 });
+    await sitAll(20);
+    await sitAll(1);
+    // Topic mastery reads the latest sitting only, not the sum of all three.
+    const { topics } = await getAnalytics(database.db, userId);
+    expect(topics.reduce((sum, t) => sum + t.answered, 0)).toBe(63);
+    expect(topics.reduce((sum, t) => sum + Math.round((t.mastery / 100) * t.answered), 0)).toBe(1);
+    expect(await badges()).toMatchObject({ "personal-best": 1, "three-mocks": 3 });
+    expect(await getTotals(database.db, userId)).toMatchObject({ xp: 100 });
   });
 
   it("counts streak days in the student's time zone and ends a stale one", async () => {
