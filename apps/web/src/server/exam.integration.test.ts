@@ -21,7 +21,7 @@ const content = (version = 1, edit: (mock: ReturnType<typeof fixtureMock>) => vo
 
 beforeAll(async () => {
   database = await createTestDatabase();
-  await importMock(database.db, content());
+  await importMock(database.db, content(), { isFree: true });
 }, 60_000);
 afterAll(() => database?.drop());
 
@@ -72,8 +72,8 @@ describe("catalog and profile", () => {
 
 describe("import", () => {
   it("is repeatable and refuses changed content under the same version", async () => {
-    expect((await importMock(database.db, content())).created).toBe(false);
-    await expect(importMock(database.db, content(1, (m) => { m.questions[0]!.stem = "Changed"; }))).rejects.toThrow(/raise mock.version/);
+    expect((await importMock(database.db, content(), { isFree: true })).created).toBe(false);
+    await expect(importMock(database.db, content(1, (m) => { m.questions[0]!.stem = "Changed"; }), { isFree: true })).rejects.toThrow(/raise mock.version/);
   });
   it("lists the imported mock as free", async () => {
     const [mock] = await getMocks(database.db, await student("lister"));
@@ -195,7 +195,7 @@ describe("attempt", () => {
     const userId = await student("versions");
     const { attemptId } = await begin(userId);
     const next = content(2, (m) => { m.questions[0]!.stem = "Changed in version two"; });
-    expect((await importMock(database.db, next)).created).toBe(true);
+    expect((await importMock(database.db, next, { isFree: true })).created).toBe(true);
     const resumed = await begin(userId);
     expect(resumed.attemptId).toBe(attemptId);
     expect(resumed.state.questions[0]!.stem).not.toBe("Changed in version two");

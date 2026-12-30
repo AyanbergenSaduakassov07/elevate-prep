@@ -1,25 +1,26 @@
 import { PublicShell } from "../../components/shells";
 import { Card, LinkButton, PageHeader, SampleNote, Unavailable } from "../../components/ui";
-import { PLANS, formatKzt } from "../../data/sample";
+import type { getPlans } from "../../data/api";
+import { formatKzt } from "../../data/sample";
 
-export function Pricing() {
+export function Pricing({ data }: { data: Awaited<ReturnType<typeof getPlans>> }) {
+  const plans = [{ sku: "", title: "Free", priceKzt: 0 }, ...data.products];
   return (
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8 sm:py-16">
-        <PageHeader title="Plans" lead="Start with the free mock. Paid plans are not on sale yet." />
-        <SampleNote>Placeholder prices for demonstration. Final prices, plan contents and refund terms have not been published.</SampleNote>
+        <PageHeader title="Plans" lead="Start with the free mock." />
+        <SampleNote>Placeholder prices for demonstration. Only test payments exist: no money is charged.</SampleNote>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
-          {PLANS.map((plan) => (
-            <li key={plan.id} className="grid">
+          {plans.map((plan) => (
+            <li key={plan.sku} className="grid">
               <Card as="article" className="flex flex-col">
-                <h2 className="text-lg">{plan.name}</h2>
-                <p className="mt-2 font-display text-2xl font-bold text-heading tabular-nums">{plan.priceKzt === 0 ? "Free" : formatKzt(plan.priceKzt)}</p>
-                <ul className="mt-4 mb-6 flex-1 list-disc space-y-2 pl-5 text-sm text-muted">
-                  {plan.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
+                <h2 className="text-lg">{plan.title}</h2>
+                <p className="mt-2 mb-6 flex-1 font-display text-2xl font-bold text-heading tabular-nums">{plan.priceKzt === 0 ? "Free" : formatKzt(plan.priceKzt)}</p>
                 {plan.priceKzt === 0
                   ? <LinkButton to="/mocks">Open the free mock</LinkButton>
-                  : <Unavailable reason="Payments are not open yet">Buy {plan.name}</Unavailable>}
+                  : data.enabled
+                    ? <LinkButton to="/checkout" variant="secondary">Test checkout</LinkButton>
+                    : <Unavailable reason="Payments are not open yet">Buy</Unavailable>}
               </Card>
             </li>
           ))}

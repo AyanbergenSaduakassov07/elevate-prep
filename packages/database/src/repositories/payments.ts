@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../client.ts";
 import { entitlements, orders, paymentEvents, payments, products } from "../schema/payments.ts";
@@ -22,40 +22,58 @@ export function listEntitlements(db: DatabaseReader, userId: string): Promise<En
   return db.select().from(entitlements).where(eq(entitlements.userId, userId));
 }
 
-export async function consumeExamCredit(
-  tx: DatabaseTransaction, userId: string, entitlementId: string, templateId: string,
-): Promise<boolean> {
-  const claimed = await tx.update(entitlements).set({ creditsUsed: sql`${entitlements.creditsUsed} + 1` })
-    .where(and(
-      eq(entitlements.id, entitlementId), eq(entitlements.userId, userId), eq(entitlements.kind, "mock_credits"),
-      or(isNull(entitlements.examTemplateId), eq(entitlements.examTemplateId, templateId)),
-      lt(entitlements.creditsUsed, entitlements.creditsTotal), isNull(entitlements.revokedAt),
-      or(isNull(entitlements.validUntil), gt(entitlements.validUntil, sql`clock_timestamp()`)),
-    )).returning({ id: entitlements.id });
-  return claimed.length === 1;
+/** An entitlement of this user that can still open the paid mock `templateId`. */
+const usable = (userId: string, templateId: string) => and(
+  eq(entitlements.userId, userId), eq(entitlements.kind, "mock_attempt"),
+  or(isNull(entitlements.examTemplateId), eq(entitlements.examTemplateId, templateId)),
+  lt(entitlements.creditsUsed, entitlements.creditsTotal), isNull(entitlements.revokedAt),
+  or(isNull(entitlements.validUntil), gt(entitlements.validUntil, sql`clock_timestamp()`)),
+);
+
+export async function hasExamCredit(db: DatabaseReader, userId: string, templateId: string): Promise<boolean> {
+  return (await db.select({ id: entitlements.id }).from(entitlements).where(usable(userId, templateId)).limit(1)).length > 0;
+}
+
+/** Spends one credit, mock-specific and soonest-expiring first. Call inside the transaction that creates the attempt. */
+export async function consumeExamCredit(tx: DatabaseTransaction, userId: string, templateId: string): Promise<string | undefined> {
+  const [chosen] = await tx.select({ id: entitlements.id }).from(entitlements).where(usable(userId, templateId))
+    .orderBy(sql`${entitlements.examTemplateId} nulls last`, sql`${entitlements.validUntil} nulls last`, asc(entitlements.id))
+    .limit(1).for("update");
+  if (!chosen) return undefined;
+  await tx.update(entitlements).set({ creditsUsed: sql`${entitlements.creditsUsed} + 1` }).where(eq(entitlements.id, chosen.id));
+  return chosen.id;
+}
+
+/** The user's orders, newest first, with the product title. */
+export function listOrders(db: DatabaseReader, userId: string) {
+  return db.select({
+    id: orders.id, title: products.title, amountMinor: orders.amountMinor, currency: orders.currency,
+    status: orders.status, createdAt: orders.createdAt,
+  }).from(orders).innerJoin(products, eq(products.id, orders.productId))
+    .where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt), desc(orders.id));
 }
 
 export async function createMockOrder(
-  db: Database, userId: string, productId: string, idempotencyKey: string,
+  db: Database, userId: string, sku: string, idempotencyKey: string,
 ): Promise<Order | undefined> {
   if (idempotencyKey.trim() === "") throw new RangeError("An idempotency key is required");
   return db.transaction(async (tx) => {
     const orderKey = and(eq(orders.userId, userId), eq(orders.idempotencyKey, idempotencyKey));
     const [existing] = await tx.select().from(orders).where(orderKey);
-    if (existing) return replayOrder(existing, productId);
-    const [product] = await tx.select().from(products).where(and(eq(products.id, productId), eq(products.active, true)));
-    if (!product) return undefined;
+    const [product] = await tx.select().from(products).where(eq(products.sku, sku));
+    if (existing) return replayOrder(existing, product?.id);
+    if (!product?.active) return undefined;
     const [inserted] = await tx.insert(orders).values({
-      userId, productId, idempotencyKey, amountMinor: product.priceMinor, currency: product.currency,
+      userId, productId: product.id, idempotencyKey, amountMinor: product.priceMinor, currency: product.currency,
       grants: mockGrants.parse(product.grants),
     }).onConflictDoNothing({ target: [orders.userId, orders.idempotencyKey] }).returning();
     if (inserted) return inserted;
     const [concurrent] = await tx.select().from(orders).where(orderKey);
-    return replayOrder(concurrent!, productId);
+    return replayOrder(concurrent!, product.id);
   });
 }
 
-function replayOrder(order: Order, productId: string): Order {
+function replayOrder(order: Order, productId: string | undefined): Order {
   if (order.productId !== productId) throw new Error("Idempotency key already belongs to another product");
   return order;
 }
@@ -90,7 +108,7 @@ export async function settleMockOrder(
     if (order.status !== "pending") return order;
     if (outcome === "paid") {
       await tx.insert(entitlements).values({
-        userId, kind: "mock_credits", creditsTotal: mockGrants.parse(order.grants).mock_credits, sourceOrderId: orderId,
+        userId, kind: "mock_attempt", creditsTotal: mockGrants.parse(order.grants).mock_credits, sourceOrderId: orderId,
       });
     }
     const [updated] = await tx.update(orders).set({ status: outcome, paidAt: outcome === "paid" ? sql`now()` : null })

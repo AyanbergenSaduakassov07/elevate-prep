@@ -6,8 +6,10 @@ import { z } from "zod";
 import { TIME_ZONES } from "../features/account/data";
 import { BANK } from "../server/demo-bank";
 import * as exam from "../server/exam";
+import * as payments from "../server/payments";
 import * as practice from "../server/practice";
 import * as profile from "../server/profile";
+import * as progress from "../server/progress";
 import * as results from "../server/results";
 import { requireUser } from "../server/session";
 
@@ -80,31 +82,58 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   const user = await requireUser();
   const db = getDb();
   const { attempts, topics } = await results.getAnalytics(db, user.id);
-  return { firstName: user.name.split(" ")[0] ?? user.name, attempts, topics, mocks: await results.getMocks(db, user.id) };
+  return {
+    firstName: user.name.split(" ")[0] ?? user.name, attempts, topics,
+    mocks: await results.getMocks(db, user.id), totals: await progress.getTotals(db, user.id),
+  };
 });
 
-export const getHistory = createServerFn({ method: "GET" }).handler(async () => ({
-  attempts: await results.getAttempts(getDb(), (await requireUser()).id),
-}));
+export const getHistory = createServerFn({ method: "GET" }).handler(async () => {
+  const user = await requireUser();
+  const db = getDb();
+  return { attempts: await results.getAttempts(db, user.id), practice: await progress.getPracticeHistory(db, user.id) };
+});
+
+export const getAchievements = createServerFn({ method: "GET" })
+  .handler(async () => progress.getAchievements(getDb(), (await requireUser()).id));
+
+export const getMistakes = createServerFn({ method: "GET" })
+  .handler(async () => progress.getMistakes(getDb(), (await requireUser()).id));
 
 export const getPracticeOverview = createServerFn({ method: "GET" }).handler(async () => {
   await requireUser();
-  return practice.getPracticeOverview();
+  return practice.getPracticeOverview(getDb());
 });
 
 export const getPracticeSet = createServerFn({ method: "GET" })
   .validator(id)
   .handler(async ({ data }) => {
     await requireUser();
-    return practice.getPracticeSet(data) ?? null;
+    return await practice.getPracticeSet(getDb(), data) ?? null;
   });
 
 export const checkPractice = createServerFn({ method: "POST" })
-  .validator(z.object({ questionId: id, chosen: label }))
-  .handler(async ({ data }) => {
-    await requireUser();
-    return found(practice.checkPractice(data.questionId, data.chosen));
-  });
+  .validator(z.object({ sessionId: z.uuid(), setId: id, questionId: z.uuid(), chosen: label }))
+  .handler(async ({ data }) => found(await practice.checkPractice(getDb(), (await requireUser()).id, data)));
+
+/** Public: the price list. */
+export const getPlans = createServerFn({ method: "GET" }).handler(async () => payments.getPlans(getDb()));
+
+export const getCheckout = createServerFn({ method: "GET" }).handler(async () => {
+  await requireUser();
+  return payments.getPlans(getDb());
+});
+
+export const getPurchases = createServerFn({ method: "GET" })
+  .handler(async () => payments.getPurchases(getDb(), (await requireUser()).id));
+
+export const createCheckout = createServerFn({ method: "POST" })
+  .validator(z.strictObject({ sku: id, idempotencyKey: z.uuid() }))
+  .handler(async ({ data }) => found(await payments.createCheckout(getDb(), (await requireUser()).id, data.sku, data.idempotencyKey)));
+
+export const confirmMockPayment = createServerFn({ method: "POST" })
+  .validator(z.strictObject({ orderId: z.uuid(), outcome: z.enum(["paid", "failed"]) }))
+  .handler(async ({ data }) => found(await payments.confirmMockPayment(getDb(), (await requireUser()).id, data.orderId, data.outcome)));
 
 export const getAdminQuestions = createServerFn({ method: "GET" }).handler(async () => {
   await requireUser("staff");

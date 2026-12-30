@@ -1,5 +1,5 @@
 import { AppShell } from "../../components/shells";
-import { Card, CardTitle, LinkButton, PageHeader, Unavailable } from "../../components/ui";
+import { Card, CardTitle, LinkButton, PageHeader } from "../../components/ui";
 import { EXAM_POLICY_URL, EXAM_SPEC } from "../../data/exam-spec";
 import type { Mock } from "../../data/student-api";
 import { AccessBadges, BackLink } from "./parts";
@@ -12,7 +12,7 @@ export function MockDetail({ mock }: { mock: Mock }) {
         title={mock.title}
         lead={mock.summary}
         actions={mock.access === "locked"
-          ? <Unavailable reason="Payments are not open yet">Unlock this mock</Unavailable>
+          ? <LinkButton to="/checkout">Unlock this mock</LinkButton>
           : <LinkButton to="/mocks/$mockId/instructions" params={{ mockId: mock.id }}>Read instructions</LinkButton>}
       />
       <div className="mb-6 space-y-3">

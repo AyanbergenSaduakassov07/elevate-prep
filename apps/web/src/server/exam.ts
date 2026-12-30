@@ -144,18 +144,18 @@ async function attach(db: Database, userId: string, attemptId: string, title: st
 
 export type StartResult = { kind: "not_found" | "locked" } | { kind: "ok"; lease: Lease; state: ExamState };
 
-/** Starts a free mock, or resumes the user's open attempt at it. */
+/** Starts a mock (a paid one costs a credit), or resumes the user's open attempt at it for nothing. */
 export async function startExam(db: Database, userId: string, code: string): Promise<StartResult> {
   let attemptId = (await listAttemptSummaries(db, userId)).find((a) => a.code === code && isOpen(a.status))?.id;
   let title = "";
   if (!attemptId) {
     const [exam] = await listPublishedExams(db, code);
     if (!exam) return { kind: "not_found" };
-    // shortcut: no paid starts until checkout issues real credits; then pass the entitlement id here.
-    if (!exam.isFree) return { kind: "locked" };
     title = exam.title;
     const started = await startAttempt(db, userId, { examVersionId: exam.versionId });
-    if (started.kind !== "started" && started.kind !== "already_open") return { kind: "not_found" };
+    if (started.kind !== "started" && started.kind !== "already_open") {
+      return { kind: started.kind === "entitlement_unavailable" ? "locked" : "not_found" };
+    }
     attemptId = started.attempt.id;
   }
   const attached = await attach(db, userId, attemptId, title);

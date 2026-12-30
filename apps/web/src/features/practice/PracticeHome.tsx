@@ -14,7 +14,7 @@ export function PracticeHome({ data }: { data: PracticeOverview }) {
   return (
     <AppShell>
       <PageHeader title="practice" lead="Short, untimed sets with an explanation after every answer." actions={<LinkButton to="/mistakes" variant="secondary">Review mistakes</LinkButton>} />
-      <SampleNote>A few demonstration questions, not exam material. Practice results are not saved yet.</SampleNote>
+      <SampleNote>Demonstration questions, not exam material.</SampleNote>
       {data.topics.length === 0 ? (
         <div className="mt-6"><EmptyState title="No topics yet">Practice topics appear here once they are published.</EmptyState></div>
       ) : (

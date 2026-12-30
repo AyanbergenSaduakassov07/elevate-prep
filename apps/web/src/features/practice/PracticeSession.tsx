@@ -8,9 +8,9 @@ import { Passage, sectionName } from "./parts";
 // Module level so the ref is stable: focus moves once, when the element appears.
 const focus = (el: HTMLElement | null) => el?.focus();
 
-type ItemProps = Readonly<{ question: PracticeQuestion; label: string; autoFocus: boolean; isLast: boolean; onAnswer: (right: boolean) => void; onNext: () => void }>;
+type ItemProps = Readonly<{ sessionId: string; setId: string; question: PracticeQuestion; label: string; autoFocus: boolean; isLast: boolean; onAnswer: (right: boolean) => void; onNext: () => void }>;
 
-function Item({ question, label, autoFocus, isLast, onAnswer, onNext }: ItemProps) {
+function Item({ sessionId, setId, question, label, autoFocus, isLast, onAnswer, onNext }: ItemProps) {
   const [chosen, setChosen] = useState("");
   const [key, setKey] = useState<{ correct: string; explanation: string } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -20,10 +20,10 @@ function Item({ question, label, autoFocus, isLast, onAnswer, onNext }: ItemProp
     e.preventDefault();
     if (!chosen || checked) return;
     try {
-      const found = await checkPractice({ data: { questionId: question.id, chosen } });
+      const found = await checkPractice({ data: { sessionId, setId, questionId: question.id, chosen } });
       setKey(found);
       setFailed(false);
-      onAnswer(chosen === found.correct);
+      onAnswer(found.isCorrect);
     } catch (error) {
       console.error("could not check the answer", error);
       setFailed(true);
@@ -71,7 +71,7 @@ function Summary({ set, correct, onRestart }: { set: PracticeSet; correct: numbe
   return (
     <Card className="max-w-2xl">
       <h2 ref={focus} tabIndex={-1} className="text-base">Set complete</h2>
-      <div className="my-4"><Stat label="Correct" value={`${correct} / ${set.questions.length}`} hint="Practice results are not saved yet." /></div>
+      <div className="my-4"><Stat label="Correct" value={`${correct} / ${set.questions.length}`} hint="Saved to your history." /></div>
       <div className="flex flex-wrap gap-2">
         <LinkButton to="/practice">Back to practice</LinkButton>
         <Button variant="secondary" onClick={onRestart}>Practise again</Button>
@@ -84,6 +84,8 @@ export function PracticeSession({ set }: { set: PracticeSet }) {
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [moved, setMoved] = useState(false);
+  // One saved session per run through the set.
+  const [sessionId, setSessionId] = useState(() => crypto.randomUUID());
   const total = set.questions.length;
   const question = set.questions[index];
   const go = (to: number) => {
@@ -102,6 +104,8 @@ export function PracticeSession({ set }: { set: PracticeSet }) {
             <div className="max-w-2xl"><Progress value={(index / total) * 100} label={`${index} of ${total} done`} showValue={false} /></div>
             <Item
               key={question.id}
+              sessionId={sessionId}
+              setId={set.id}
               question={question}
               label={`Question ${index + 1} of ${total}`}
               autoFocus={moved}
@@ -111,7 +115,7 @@ export function PracticeSession({ set }: { set: PracticeSet }) {
             />
           </>
         ) : (
-          <Summary set={set} correct={correct} onRestart={() => { setCorrect(0); go(0); }} />
+          <Summary set={set} correct={correct} onRestart={() => { setSessionId(crypto.randomUUID()); setCorrect(0); go(0); }} />
         )}
       </div>
     </AppShell>

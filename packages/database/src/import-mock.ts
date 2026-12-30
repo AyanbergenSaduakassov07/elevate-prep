@@ -74,17 +74,20 @@ async function storedHashes(tx: DatabaseTransaction, versionId: string): Promise
 }
 
 /**
- * Publishes a mock as a free exam. Importing the same file again changes nothing; changed content needs a
+ * Publishes a mock as free or paid. Importing the same file again only applies that choice; changed content needs a
  * higher mock.version, which replaces the live one (running attempts keep the version they started).
  */
-export async function importMock(db: Database, content: MockInput): Promise<{ versionId: string; created: boolean }> {
+export async function importMock(
+  db: Database, content: MockInput, { isFree }: { isFree: boolean },
+): Promise<{ versionId: string; created: boolean }> {
   const sections = planned(content);
   const { mock } = content;
   return db.transaction(async (tx) => {
-    await tx.insert(examTemplates).values({ code: mock.id, title: mock.title, mode: "cardiff_mock", isFree: true })
+    await tx.insert(examTemplates).values({ code: mock.id, title: mock.title, mode: "cardiff_mock", isFree })
       .onConflictDoNothing({ target: examTemplates.code });
     const [template] = await tx.select({ id: examTemplates.id }).from(examTemplates)
       .where(eq(examTemplates.code, mock.id)).for("update");
+    await tx.update(examTemplates).set({ isFree }).where(eq(examTemplates.id, template!.id));
     const versions = await tx.select({ id: examVersions.id, no: examVersions.versionNo }).from(examVersions)
       .where(eq(examVersions.templateId, template!.id));
     const same = versions.find((v) => v.no === mock.version);

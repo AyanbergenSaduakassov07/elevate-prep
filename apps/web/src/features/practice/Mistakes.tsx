@@ -1,15 +1,34 @@
 import { AppShell } from "../../components/shells";
-import { EmptyState, LinkButton, PageHeader } from "../../components/ui";
+import { Card, EmptyState, LinkButton, PageHeader } from "../../components/ui";
+import type { getMistakes } from "../../data/api";
+import { Passage } from "./parts";
 
-export function Mistakes() {
+export function Mistakes({ data }: { data: Awaited<ReturnType<typeof getMistakes>> }) {
   return (
     <AppShell>
       <PageHeader title="mistakes" lead="Questions worth a second look. Each one is a chance to learn the method." />
-      <div className="mt-6">
-        <EmptyState title="Mistake review is not collected yet" action={<LinkButton to="/results" variant="secondary">Review a finished mock</LinkButton>}>
-          To see what you got wrong, open a finished mock under Results and filter by incorrect answers.
-        </EmptyState>
-      </div>
+      {data.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState title="No mistakes to review" action={<LinkButton to="/practice" variant="secondary">Practise</LinkButton>}>
+            Questions you miss in practice or in a finished mock are collected here.
+          </EmptyState>
+        </div>
+      ) : (
+        <ul className="mt-6 max-w-2xl space-y-4">
+          {data.map((m) => (
+            <li key={m.id}>
+              <Card as="article">
+                <p className="text-xs font-semibold text-muted">{m.topic}</p>
+                {m.passage && <Passage stimulus={m.passage} />}
+                <h2 className="my-2 text-base">{m.stem}</h2>
+                <p className="text-sm">{m.chosen ? `Your answer: ${m.chosen}` : "Not answered."}</p>
+                <p className="text-sm font-semibold">Correct answer: {m.correct}</p>
+                {m.explanation && <p className="mt-2 text-sm text-muted">{m.explanation}</p>}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
     </AppShell>
   );
 }

@@ -23,14 +23,17 @@ pnpm install
 pnpm db:up
 pnpm --filter @elevate/database build
 pnpm db:migrate
-pnpm db:seed                                        # optional: fictional demo exam, never suggested as a next step
-pnpm import:mock /absolute/path/to/mock.json        # elevate-content/1 file (or set MOCK_PATH), imported as free
+pnpm db:seed                                        # fictional demo exam, practice questions and the mock-checkout product
+pnpm import:mock /absolute/path/to/mock.json --free # elevate-content/1 file (or set MOCK_PATH); --free or --paid is required
 pnpm dev                                            # http://localhost:3000
 ```
 
 No email is sent: verification and reset links are printed in the server log. After registering, give a staff
 role with `docker compose -f infrastructure/docker-compose.yml exec postgres psql -U elevate -d elevate_prep -c
 "update \"user\" set role = 'admin' where email = 'you@example.com'"` (`content_admin` for content screens only).
+
+A paid mock costs one credit per attempt (resuming costs nothing). To try checkout set `PAYMENTS_PROVIDER=mock`;
+it is a test payment and no money moves. Practice questions come only from `practice` templates, never from mocks.
 
 Private material belongs outside the repository; `content/private/` is ignored.
 
@@ -49,5 +52,5 @@ pnpm e2e             # first time: pnpm --filter @elevate/web exec playwright in
 pnpm start           # production build on port 4173; needs BETTER_AUTH_URL to match and ALLOW_LOG_MAIL=true
 ```
 
-Not built yet: paid checkout, real email, a sweeper for abandoned attempts (they are scored the next time their
-owner opens the app), saved practice results, mistake review, achievements and order history (empty states), and admin editing (sample data).
+Not built yet: a real payment provider, real email, a sweeper for abandoned attempts (they are scored the next time their
+owner opens the app) and admin editing (sample data).

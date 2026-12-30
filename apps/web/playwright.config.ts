@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://localhost:${PORT}`;
 // Workers re-read this file, so the path is chosen once and passed on through the environment.
 process.env.MAIL_LOG_FILE ??= join(tmpdir(), `elevate-e2e-mail-${randomUUID()}.jsonl`);
@@ -24,6 +24,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: randomUUID() + randomUUID(),
       // The production build refuses the log mail sender without this.
       ALLOW_LOG_MAIL: "true",
+      PAYMENTS_PROVIDER: "mock",
       MAIL_LOG_FILE: process.env.MAIL_LOG_FILE,
       E2E_DATABASE_FILE: process.env.E2E_DATABASE_FILE,
     },
