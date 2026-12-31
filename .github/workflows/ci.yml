@@ -17,6 +17,8 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-placeholder-secret-not-used-anywhere-else
       DATABASE_URL: postgres://elevate:elevate_dev_password@localhost:5432/elevate_prep_test
       DATABASE_TEST_URL: postgres://elevate:elevate_dev_password@localhost:5432/elevate_prep_test
     steps:
